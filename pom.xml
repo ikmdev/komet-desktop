@@ -121,7 +121,9 @@
              through JUL, which goes to stderr unless log4j's JUL manager takes it (a test that
              starts the toolkit has JavaFX warn that it runs from the class path); the core
              adapter honors the JUnit provider's setLevel call. -->
-        <argLine>-Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager -Dlog4j.jul.LoggerAdapter=org.apache.logging.log4j.jul.CoreLoggerAdapter</argLine>
+        <!-- Lucene 10.5.1 turns its Vector API code on only up to Java 26 and warns on 27; the
+             property raises that limit, as the integration tests do. -->
+        <argLine>-Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager -Dlog4j.jul.LoggerAdapter=org.apache.logging.log4j.jul.CoreLoggerAdapter -Dorg.apache.lucene.vectorization.upperJavaFeatureVersion=27</argLine>
         <!-- The jlinked image the integration tests run against: the one package builds. Name
              another with -Dkomet.image.directory=<image> to test an image built elsewhere. -->
         <komet.image.directory>${project.build.directory}/kometRuntimeImage</komet.image.directory>
