@@ -17,6 +17,7 @@ package dev.ikm.komet.desktop;
 
 import com.jpro.webapi.WebAPI;
 import dev.ikm.komet.desktop.aboutdialog.BuildInfoProperties;
+import dev.ikm.komet.framework.KometVersion;
 import dev.ikm.komet.framework.ScreenInfo;
 import dev.ikm.komet.framework.graphics.LayoutWatchdog;
 import dev.ikm.komet.framework.graphics.LoadFonts;
@@ -332,15 +333,13 @@ public class App extends Application {
 
     private static void logStartupInfo() {
         BuildInfoProperties buildInfo = new BuildInfoProperties();
-        String buildVersion = buildInfo.getBuildVersion();
-        String mavenVersion = buildInfo.getMavenVersion();
-        String version = (buildVersion != null && !buildVersion.isBlank() && !buildVersion.equals("${build.version}"))
-                ? buildVersion
-                : mavenVersion;
+        // Said once, here, for whatever cannot read this module: a plugin reads KometVersion.current().
+        KometVersion running = new KometVersion(buildInfo.version(), buildInfo.builtAt());
+        KometVersion.publish(running);
 
-        LOG.info("Komet version: {}", version);
+        LOG.info("Komet version: {}", running.known() ? running.version() : "none recorded (a development tree)");
         LOG.info("Komet PID: {}", ProcessHandle.current().pid());
-        LOG.info("Build time: {}", buildInfo.getBuildTime());
+        LOG.info("Build time: {}", running.builtAt().isBlank() ? "not recorded" : running.builtAt());
         LOG.info("Runtime: java={}, javafx={}, os={}, arch={}, platform={}",
                 System.getProperty("java.version"),
                 System.getProperty("javafx.runtime.version"),

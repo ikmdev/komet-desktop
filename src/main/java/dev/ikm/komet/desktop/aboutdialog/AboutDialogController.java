@@ -11,8 +11,6 @@ public class AboutDialogController {
 
     private static final Logger LOG = LoggerFactory.getLogger(AboutDialogController.class);
 
-    private static final String DEFAULT_BUILD_VERSION_PROP_VALUE = "${build.version}";
-
     @FXML
     private Label copyrightYearLabel;
     @FXML
@@ -26,17 +24,11 @@ public class AboutDialogController {
     public void initialize() {
         copyrightYearLabel.setText(Integer.toString(Year.now().getValue()));
 
-        var mavenVersion = buildInfoProperties.getMavenVersion();
-        var buildVersion = buildInfoProperties.getBuildVersion();
-        var buildTime = buildInfoProperties.getBuildTime();
-
-        if (buildVersion.equals(DEFAULT_BUILD_VERSION_PROP_VALUE)) {
-            versionLabel.setText(mavenVersion);
-        } else {
-            versionLabel.setText(buildVersion);
-        }
-
-        publishedDateLabel.setText(buildTime);
+        // the version a person installed this Komet as, and when it was built; a Komet run from a
+        // development tree may have recorded neither
+        String version = buildInfoProperties.version();
+        versionLabel.setText(version.isBlank() ? "Development version" : version);
+        publishedDateLabel.setText(buildInfoProperties.builtAt());
     }
 
     @FXML
