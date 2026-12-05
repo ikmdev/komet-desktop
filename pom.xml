@@ -380,6 +380,11 @@
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
         </dependency>
+        <!-- The UI driver's pictures of a window (dev.ikm.komet.desktop.driver.UiDriver). -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-swing</artifactId>
+        </dependency>
         <dependency>
             <groupId>one.jpro.platform.jpms</groupId>
             <artifactId>cssfx</artifactId>

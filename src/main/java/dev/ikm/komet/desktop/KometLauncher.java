@@ -15,6 +15,7 @@
  */
 package dev.ikm.komet.desktop;
 
+import dev.ikm.komet.desktop.driver.UiDriver;
 import javafx.application.Application;
 
 /**
@@ -35,6 +36,9 @@ import javafx.application.Application;
  */
 public final class KometLauncher {
 
+    /** The exit status of a launch that asked for the UI driver and could not have it. */
+    static final int DRIVER_REFUSED = 2;
+
     private KometLauncher() {
     }
 
@@ -49,6 +53,15 @@ public final class KometLauncher {
             System.exit(ChangeSetLoadCommand.run(options, System.out, System.err));
         }
         configureMacOSRenderingPipeline();
+        try {
+            // Nothing happens here unless the launch gave -Ddriver.port: see UiDriver.
+            UiDriver.startIfAsked(System::getProperty);
+        } catch (IllegalStateException e) {
+            // A launch that asked for the UI driver and cannot have it stops, so that whoever
+            // asked is not given a Komet it cannot drive.
+            System.err.println(e.getMessage());
+            System.exit(DRIVER_REFUSED);
+        }
         Application.launch(App.class, args);
     }
 

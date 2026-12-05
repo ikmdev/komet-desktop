@@ -62,6 +62,9 @@ module dev.ikm.komet.desktop {
     opens jpro.html;
 
     requires javafx.controls;
+    // The UI driver takes a picture of a window through SwingFXUtils. It loads nothing of this
+    // module unless a launch gives it a port (dev.ikm.komet.desktop.driver.UiDriver).
+    requires javafx.swing;
     requires javafx.fxml;
     requires fr.brouillard.oss.cssfx;
     requires org.carlfx.cognitive;
