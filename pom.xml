@@ -45,6 +45,9 @@
         <!-- stamp-adoc-core (ike-issues#468): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own stamp-adoc-core.version. -->
         <stamp-adoc-core.version>1.4.0-SNAPSHOT</stamp-adoc-core.version>
+        <!-- semantic-linebreak-core (IKE-Network/ike-issues#1439): the IKE dialect reader stamp-adoc-core
+             requires, staged beside it; keep in step with stamp-adoc-core's own version of it. -->
+        <semantic-linebreak-core.version>148-SNAPSHOT</semantic-linebreak-core.version>
         <!-- ike-bindings (ike-issues#844): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own ike-starter-set.version. -->
         <ike-starter-set.version>1-SNAPSHOT</ike-starter-set.version>
@@ -605,6 +608,14 @@
                                 <groupId>design.knowledge.stamp</groupId>
                                 <artifactId>stamp-adoc-core</artifactId>
                                 <version>${stamp-adoc-core.version}</version>
+                            </artifactItem>
+                            <!-- semantic-linebreak-core (IKE-Network/ike-issues#1439): the IKE dialect
+                                 reader and the rules of semantic line breaks, which stamp-adoc-core
+                                 requires transitively; plain Java, nothing else to stage. -->
+                            <artifactItem>
+                                <groupId>network.ike.docs</groupId>
+                                <artifactId>semantic-linebreak-core</artifactId>
+                                <version>${semantic-linebreak-core.version}</version>
                             </artifactItem>
                             <!-- ike-bindings (ike-issues#844): the IKE starter set's generated
                                  bindings komet-claude-plugin names its document, journal and
