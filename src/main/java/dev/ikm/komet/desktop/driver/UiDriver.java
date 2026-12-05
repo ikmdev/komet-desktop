@@ -63,6 +63,7 @@ import java.util.OptionalInt;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -93,6 +94,9 @@ public final class UiDriver {
     /** The name of the thread that answers the commands. */
     static final String THREAD_NAME = "ui-driver";
 
+    /** The head of the line that says where the driver listens; the port follows it. */
+    public static final String LISTENING = "[driver] listening on 127.0.0.1:";
+
     private UiDriver() {
     }
 
@@ -100,11 +104,14 @@ public final class UiDriver {
      * Starts the driver when the launch asked for one.
      *
      * @param property reads a system property; {@code System::getProperty} in the application
+     * @param report   takes the line that says where the driver listens, {@code [driver] listening on
+     *                 127.0.0.1:<port>}: Komet's output in the application, which a session reads, and
+     *                 the test itself in a test, where a line on the error output is a warning of the build
      * @return the port the driver listens on, or empty when the launch gave no port
      * @throws IllegalStateException when what was given is not a port, or the port cannot be
      *                               listened on; the message is for the person who started Komet
      */
-    public static OptionalInt startIfAsked(Function<String, String> property) {
+    public static OptionalInt startIfAsked(Function<String, String> property, Consumer<String> report) {
         String given = property.apply(PORT_PROPERTY);
         if (given == null || given.isBlank()) {
             return OptionalInt.empty();
@@ -113,7 +120,7 @@ public final class UiDriver {
         Thread thread = new Thread(() -> serve(server), THREAD_NAME);
         thread.setDaemon(true);
         thread.start();
-        System.err.println("[driver] listening on 127.0.0.1:" + server.getLocalPort());
+        report.accept(LISTENING + server.getLocalPort());
         return OptionalInt.of(server.getLocalPort());
     }
 

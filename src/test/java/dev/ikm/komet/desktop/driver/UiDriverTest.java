@@ -42,6 +42,8 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -53,6 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * The UI driver as a part of Komet: nothing without a port, a refusal that stops the launch when
@@ -80,16 +83,18 @@ class UiDriverTest {
     @Test
     void aLaunchThatGivesNoPortStartsNoDriver() {
         long before = driverThreads();
-        assertEquals(OptionalInt.empty(), UiDriver.startIfAsked(name -> null));
-        assertEquals(OptionalInt.empty(), UiDriver.startIfAsked(name -> "  "));
+        List<String> reported = new ArrayList<>();
+        assertEquals(OptionalInt.empty(), UiDriver.startIfAsked(name -> null, reported::add));
+        assertEquals(OptionalInt.empty(), UiDriver.startIfAsked(name -> "  ", reported::add));
         assertEquals(before, driverThreads(), "no thread is started without a port");
+        assertEquals(List.of(), reported, "and nothing is said");
     }
 
     @Test
     void whatIsNotAPortIsRefusedInWordsThatNameIt() {
         for (String given : new String[] {"abc", "0", "-1", "65536", "47777x"}) {
             IllegalStateException refused = assertThrows(IllegalStateException.class,
-                    () -> UiDriver.startIfAsked(name -> given), given);
+                    () -> UiDriver.startIfAsked(name -> given, line -> fail("a refused driver says nothing: " + line)), given);
             assertTrue(refused.getMessage().contains("-D" + UiDriver.PORT_PROPERTY + "=" + given), refused.getMessage());
             assertTrue(refused.getMessage().contains("Komet was not started"), refused.getMessage());
         }
@@ -102,7 +107,7 @@ class UiDriverTest {
         try (ServerSocket taken = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             String port = Integer.toString(taken.getLocalPort());
             IllegalStateException refused = assertThrows(IllegalStateException.class,
-                    () -> UiDriver.startIfAsked(name -> port));
+                    () -> UiDriver.startIfAsked(name -> port, line -> fail("a refused driver says nothing: " + line)));
             assertTrue(refused.getMessage().contains("cannot listen on port " + port), refused.getMessage());
             assertTrue(refused.getMessage().contains("Komet was not started"), refused.getMessage());
         }
@@ -120,7 +125,10 @@ class UiDriverTest {
     @Test
     void aLaunchThatGivesAPortGetsADriverThatAnswers() throws IOException {
         int port = freePort();
-        assertEquals(OptionalInt.of(port), UiDriver.startIfAsked(name -> Integer.toString(port)));
+        List<String> reported = new ArrayList<>();
+        assertEquals(OptionalInt.of(port), UiDriver.startIfAsked(name -> Integer.toString(port), reported::add));
+        // the line goes to whoever started the driver, and not to the error output, where a build counts it as a warning
+        assertEquals(List.of("[driver] listening on 127.0.0.1:" + port), reported, "the driver says where it listens");
         assertEquals("pong fx=false", send(port, "ping"));
         assertTrue(send(port, "no-such-command").startsWith("ERROR unknown command"), "an unknown command is an error");
     }

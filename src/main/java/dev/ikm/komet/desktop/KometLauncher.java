@@ -55,7 +55,7 @@ public final class KometLauncher {
         configureMacOSRenderingPipeline();
         try {
             // Nothing happens here unless the launch gave -Ddriver.port: see UiDriver.
-            UiDriver.startIfAsked(System::getProperty);
+            UiDriver.startIfAsked(System::getProperty, System.err::println);
         } catch (IllegalStateException e) {
             // A launch that asked for the UI driver and cannot have it stops, so that whoever
             // asked is not given a Komet it cannot drive.
