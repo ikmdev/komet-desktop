@@ -21,7 +21,8 @@ import dev.ikm.komet.layout.storage.KlStorageOffer;
 import dev.ikm.komet.layout.storage.KlStoredGroup;
 import dev.ikm.tinkar.common.service.PrimitiveData;
 import dev.ikm.tinkar.coordinate.edit.EditCoordinate;
-import dev.ikm.tinkar.entity.boundary.DataKind;
+import dev.ikm.tinkar.entity.boundary.Residence;
+import dev.ikm.tinkar.entity.boundary.Reach;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -73,11 +74,10 @@ public final class StorageView {
             if (!group.shown()) {
                 return NOT_SHOWN;
             }
-            return switch (group.kind()) {
-                case SHARED -> SHARED;
-                case FILE -> FILE;
-                case LOCAL, KNOWLEDGE -> LOCAL;
-            };
+            if (group.residence().savedInFile()) {
+                return FILE;
+            }
+            return group.residence().reach() == Reach.SHARED ? SHARED : LOCAL;
         }
     }
 
@@ -244,12 +244,12 @@ public final class StorageView {
 
     /** What can be done with a group: what its provider offers, or, when none knows it, deleting it. */
     private static List<KlStorageOffer> offers(KlStoredGroup group) {
-        if (group.provider() != null || group.kind() == DataKind.SHARED) {
+        if (group.provider() != null || group.residence().reach() == Reach.SHARED) {
             return group.offers();
         }
         KlStorageOffer delete = new KlStorageOffer("storageDelete", "Delete…", "Delete this from the knowledge base",
                 (node, edit, done) -> StorageGestures.delete(node, group, done));
-        return group.kind() == DataKind.LOCAL
+        return group.residence().equals(Residence.LOCAL)
                 ? List.of(new KlStorageOffer("storageExport", "Export…", "Write this to a file that another knowledge base can import",
                         (node, edit, done) -> StorageGestures.export(node, group.root(), group.name(), edit, done)), delete)
                 : List.of(delete);
