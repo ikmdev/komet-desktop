@@ -48,6 +48,9 @@
         <!-- semantic-linebreak-core (IKE-Network/ike-issues#1439): the IKE dialect reader stamp-adoc-core
              requires, staged beside it; keep in step with stamp-adoc-core's own version of it. -->
         <semantic-linebreak-core.version>148-SNAPSHOT</semantic-linebreak-core.version>
+        <!-- source-coloring-core (IKE-Network/ike-issues#1442): the tokenizers komet-stamped-document-plugin
+             colours its Source view with, staged beside it; keep in step with the plugin's own version of it. -->
+        <source-coloring-core.version>151-SNAPSHOT</source-coloring-core.version>
         <!-- ike-bindings (ike-issues#844): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own ike-starter-set.version. -->
         <ike-starter-set.version>1-SNAPSHOT</ike-starter-set.version>
@@ -616,6 +619,14 @@
                                 <groupId>network.ike.docs</groupId>
                                 <artifactId>semantic-linebreak-core</artifactId>
                                 <version>${semantic-linebreak-core.version}</version>
+                            </artifactItem>
+                            <!-- source-coloring-core (IKE-Network/ike-issues#1442): the tokenizers
+                                 komet-stamped-document-plugin colours its Source view with; plain
+                                 Java, nothing else to stage. -->
+                            <artifactItem>
+                                <groupId>network.ike.docs</groupId>
+                                <artifactId>source-coloring-core</artifactId>
+                                <version>${source-coloring-core.version}</version>
                             </artifactItem>
                             <!-- ike-bindings (ike-issues#844): the IKE starter set's generated
                                  bindings komet-claude-plugin names its document, journal and
