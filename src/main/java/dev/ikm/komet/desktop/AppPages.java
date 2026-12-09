@@ -65,6 +65,7 @@ import dev.ikm.tinkar.entity.EntityHandle;
 import dev.ikm.tinkar.terms.ConceptFacade;
 import dev.ikm.tinkar.terms.KernelConcept;
 import dev.ikm.tinkar.terms.KernelPattern;
+import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Rectangle2D;
@@ -74,6 +75,7 @@ import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import org.carlfx.cognitive.loader.Config;
 import org.carlfx.cognitive.loader.FXMLMvvmLoader;
 import org.carlfx.cognitive.loader.JFXNode;
@@ -433,13 +435,20 @@ public class AppPages {
 
         Stage journalStage = new Stage();
         journalStage.getIcons().setAll(app.appIcon);
+        // Where the platform allows it, the journal's header is its title bar: the window's buttons sit
+        // at the end of the header, and there is no system title bar above it. A journal shown as a
+        // browser tab has no window of its own to extend into.
+        if (!IS_BROWSER && Platform.isSupported(ConditionalFeature.EXTENDED_WINDOW)) {
+            journalStage.initStyle(StageStyle.EXTENDED);
+            journalController.useHeaderAsTitleBar(journalStage, app.appIcon);
+        }
         journalStage.setScene(sourceScene);
 
         // The window title follows the journal's live name, so a rename shows at once (ike-issues#1128).
         // It must be in place before registering with WindowMenuManager, which sorts stages by title.
         journalStage.titleProperty().bind(JournalNames.get().nameProperty(journalTopic));
 
-        app.appMenu.generateMsWindowsMenu(journalBorderPane, journalStage);
+        app.appMenu.generateMsWindowsMenu(journalStage, journalController::setMenuBar);
 
         // Get the UUID-based directory name from preferences
         String journalDirName = journalWindowSettings.getValue(JOURNAL_DIR_NAME);

@@ -95,6 +95,17 @@ public class AppMenu {
     }
 
     /**
+     * Creates the menu for a window that places the menu bar itself: a journal window, whose menu bar
+     * goes in its header rather than at the top of its root.
+     *
+     * @param stage        the window's stage
+     * @param menuBarPlacer puts the finished menu bar in the window
+     */
+    void generateMsWindowsMenu(Stage stage, java.util.function.Consumer<MenuBar> menuBarPlacer) {
+        menuBarPlacer.accept(buildMsWindowsMenuBar(stage));
+    }
+
+    /**
      * create the menu for windows for classic komet
      * @param kometRoot border pane for classic komet
      * @param stage stage for classic komet
@@ -102,6 +113,18 @@ public class AppMenu {
      *                   menu we will add to it
      */
     void generateMsWindowsMenu(BorderPane kometRoot, Stage stage, VBox topBarVBox) {
+        MenuBar menuBar = buildMsWindowsMenuBar(stage);
+        if (topBarVBox != null) {
+            // add menu to the classic komet top bar
+            Platform.runLater(() -> topBarVBox.getChildren().addFirst(menuBar));
+        } else {
+            // add menu to the top of the window
+            Platform.runLater(() -> kometRoot.setTop(menuBar));
+        }
+    }
+
+    /** The File, Edit, Exchange, Window and Help menus of a journal or classic window, registered for the stage. */
+    private MenuBar buildMsWindowsMenuBar(Stage stage) {
         MenuBar menuBar = new MenuBar();
 
         Menu fileMenu = new Menu("File");
@@ -136,14 +159,7 @@ public class AppMenu {
 
         // Register with WindowMenuManager — inserts a "Window" menu before "Help"
         WindowMenuManager.addStage(stage, menuBar);
-
-        if (topBarVBox != null) {
-            // add menu to the classic komet top bar
-            Platform.runLater(() -> topBarVBox.getChildren().addFirst(menuBar));
-        } else {
-            // add menu to the journal window
-            Platform.runLater(() -> kometRoot.setTop(menuBar));
-        }
+        return menuBar;
     }
 
     /**
