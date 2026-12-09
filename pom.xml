@@ -45,9 +45,11 @@
         <!-- stamp-adoc-core (ike-issues#468): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own stamp-adoc-core.version. -->
         <stamp-adoc-core.version>1.4.0-SNAPSHOT</stamp-adoc-core.version>
-        <!-- semantic-linebreak-core (IKE-Network/ike-issues#1439): the IKE dialect reader stamp-adoc-core
-             requires, staged beside it; keep in step with stamp-adoc-core's own version of it. -->
-        <semantic-linebreak-core.version>148-SNAPSHOT</semantic-linebreak-core.version>
+        <!-- semantic-linebreak-core and semantic-linebreak-asciidoctor (IKE-Network/ike-issues#1439): the IKE
+             dialect reader stamp-adoc-core requires, the one engine of semantic line breaks and Asciidoctor as its
+             authority, staged beside it with ike-docs' two AsciidoctorJ 4 modules of the same version; keep in step
+             with komet-stamped-document-plugin's own version of them. -->
+        <semantic-linebreak-core.version>153</semantic-linebreak-core.version>
         <!-- source-coloring-core (IKE-Network/ike-issues#1442): the tokenizers komet-stamped-document-plugin
              colours its Source view with, staged beside it; keep in step with the plugin's own version of it. -->
         <source-coloring-core.version>152</source-coloring-core.version>
@@ -618,6 +620,29 @@
                             <artifactItem>
                                 <groupId>network.ike.docs</groupId>
                                 <artifactId>semantic-linebreak-core</artifactId>
+                                <version>${semantic-linebreak-core.version}</version>
+                            </artifactItem>
+                            <!-- semantic-linebreak-asciidoctor (IKE-Network/ike-issues#1439): Asciidoctor as
+                                 the authority the engine asks what is prose and whether the render stays the
+                                 same, behind Semantic Line Breaks. With it, AsciidoctorJ 4's interface and its
+                                 Java implementation as ike-docs wraps them, the IKE build of upstream's head with
+                                 module descriptors: upstream's jars are automatic modules, which read every module
+                                 of this layer and the boot layer, and failed the whole plugin layer, because some
+                                 modules are in both. The interface's service loader finds the implementation in
+                                 the same layer. 0.65 MB, no JRuby. PluginLayerInImageIT checks the layer. -->
+                            <artifactItem>
+                                <groupId>network.ike.docs</groupId>
+                                <artifactId>semantic-linebreak-asciidoctor</artifactId>
+                                <version>${semantic-linebreak-core.version}</version>
+                            </artifactItem>
+                            <artifactItem>
+                                <groupId>network.ike.docs</groupId>
+                                <artifactId>asciidoctorj-api-jpms</artifactId>
+                                <version>${semantic-linebreak-core.version}</version>
+                            </artifactItem>
+                            <artifactItem>
+                                <groupId>network.ike.docs</groupId>
+                                <artifactId>asciidoctorj-java-jpms</artifactId>
                                 <version>${semantic-linebreak-core.version}</version>
                             </artifactItem>
                             <!-- source-coloring-core (IKE-Network/ike-issues#1442): the tokenizers
