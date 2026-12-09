@@ -50,7 +50,7 @@
         <semantic-linebreak-core.version>148-SNAPSHOT</semantic-linebreak-core.version>
         <!-- source-coloring-core (IKE-Network/ike-issues#1442): the tokenizers komet-stamped-document-plugin
              colours its Source view with, staged beside it; keep in step with the plugin's own version of it. -->
-        <source-coloring-core.version>151</source-coloring-core.version>
+        <source-coloring-core.version>152</source-coloring-core.version>
         <!-- ike-bindings (ike-issues#844): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own ike-starter-set.version. -->
         <ike-starter-set.version>1-SNAPSHOT</ike-starter-set.version>
