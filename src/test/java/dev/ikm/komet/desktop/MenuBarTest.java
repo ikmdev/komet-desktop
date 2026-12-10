@@ -130,6 +130,54 @@ class MenuBarTest {
     }
 
     @Test
+    void onMacAboutSettingsAndQuitLeaveEveryMenuBarForTheAppMenu() {
+        AppMenu appMenu = new AppMenu(null);
+        Window layoutEditor = onFx(Window::new);
+        Window page = onFx(Window::new);
+        onFx(() -> {
+            appMenu.installMenuBar(layoutEditor.stage, layoutEditor.root::setTop, new MenuItem("Save Layout"));
+            appMenu.installMenuBar(page.root);
+            return null;
+        });
+        List<String> unchanged = List.of("Edit", "View", "Tools", "Exchange");
+        List<List<String>> before = unchanged.stream().map(menu -> commands(layoutEditor, menu)).toList();
+
+        // What each menu bar does once MacAppMenu has put the three in the app menu.
+        onFx(() -> {
+            AppMenu.withoutAppCommands(menuBar(layoutEditor));
+            AppMenu.withoutAppCommands(menuBar(page));
+            return null;
+        });
+
+        assertEquals(List.of("Save Layout", "Import Dataset…", "Export Dataset…", "Close Window",
+                "Classic Komet Preferences…"), commands(layoutEditor, "File"));
+        assertEquals(List.of("Getting started"), commands(layoutEditor, "Help"));
+        assertEquals(List.of("Close Window"), commands(page, "File"));
+        assertEquals(List.of("Getting started"), commands(page, "Help"));
+        assertEquals(before, unchanged.stream().map(menu -> commands(layoutEditor, menu)).toList());
+        // The separators that set them apart go with them.
+        for (Window window : List.of(layoutEditor, page)) {
+            for (String name : List.of("File", "Help")) {
+                Menu menu = menu(window, name);
+                assertTrue(separatorsSeparate(menu), () -> name + ": " + onFx(() -> menu.getItems().toString()));
+            }
+        }
+    }
+
+    @Test
+    void withNoAppMenuToReachAboutSettingsAndQuitStayInHelpAndFile() {
+        // The headless toolkit has no app menu, as Windows and Linux have none.
+        assertFalse(MacAppMenu.reachable());
+        Window page = onFx(Window::new);
+        onFx(() -> {
+            new AppMenu(null).installMenuBar(page.root);
+            return null;
+        });
+        assertEquals(List.of("Close Window", "Settings…", "Quit"), commands(page, "File"));
+        assertEquals(List.of("Getting started", "About Komet"), commands(page, "Help"));
+    }
+
+    @Test
     void theEditCommandsActOnTheTextThatHasTheFocus() {
         Window window = onFx(Window::new);
         TextField field = onFx(() -> {
@@ -199,6 +247,20 @@ class MenuBarTest {
                 .filter(item -> name.equals(item.getText()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("no " + name + " in " + menu.getText()));
+    }
+
+    /** Whether every separator in the menu stands between two commands: none first, last or after another. */
+    private static boolean separatorsSeparate(Menu menu) {
+        return onFx(() -> {
+            List<MenuItem> items = menu.getItems();
+            for (int index = 0; index < items.size(); index++) {
+                if (items.get(index) instanceof SeparatorMenuItem && (index == 0 || index == items.size() - 1
+                        || items.get(index - 1) instanceof SeparatorMenuItem)) {
+                    return false;
+                }
+            }
+            return true;
+        });
     }
 
     /** The commands enabled when the menu opens, as it opens in a window or in the screen's menu bar. */

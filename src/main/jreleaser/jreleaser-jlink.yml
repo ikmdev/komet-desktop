@@ -29,6 +29,9 @@ assemble:
             - -Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager
             - --add-opens javafx.graphics/javafx.scene=org.controlsfx.controls
             - --add-exports javafx.controls/com.sun.javafx.scene.control.behavior=dev.ikm.komet.navigator
+            # MacAppMenu: About, Settings and Quit in the macOS app menu, through JavaFX's glass classes.
+            - --add-exports javafx.graphics/com.sun.glass.ui=dev.ikm.komet.desktop
+            - --add-opens javafx.graphics/com.sun.glass.ui.mac=dev.ikm.komet.desktop
             - --add-exports javafx.base/com.sun.javafx.event=one.jpro.platform.file
             - -Djava.util.concurrent.ForkJoinPool.common.exceptionHandler=dev.ikm.tinkar.common.alert.UncaughtExceptionAlertStreamer
             - --add-modules jdk.incubator.vector
@@ -88,6 +91,9 @@ assemble:
             - -Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager
             - --add-opens javafx.graphics/javafx.scene=org.controlsfx.controls
             - --add-exports javafx.controls/com.sun.javafx.scene.control.behavior=dev.ikm.komet.navigator
+            # MacAppMenu: About, Settings and Quit in the macOS app menu, through JavaFX's glass classes.
+            - --add-exports javafx.graphics/com.sun.glass.ui=dev.ikm.komet.desktop
+            - --add-opens javafx.graphics/com.sun.glass.ui.mac=dev.ikm.komet.desktop
             - --add-exports javafx.base/com.sun.javafx.event=one.jpro.platform.file
             - -Djava.util.concurrent.ForkJoinPool.common.exceptionHandler=dev.ikm.tinkar.common.alert.UncaughtExceptionAlertStreamer
             - --add-modules jdk.incubator.vector
@@ -149,6 +155,9 @@ assemble:
             - -Djava.util.logging.manager=org.apache.logging.log4j.jul.LogManager
             - --add-opens javafx.graphics/javafx.scene=org.controlsfx.controls
             - --add-exports javafx.controls/com.sun.javafx.scene.control.behavior=dev.ikm.komet.navigator
+            # MacAppMenu: About, Settings and Quit in the macOS app menu, through JavaFX's glass classes.
+            - --add-exports javafx.graphics/com.sun.glass.ui=dev.ikm.komet.desktop
+            - --add-opens javafx.graphics/com.sun.glass.ui.mac=dev.ikm.komet.desktop
             - --add-exports javafx.base/com.sun.javafx.event=one.jpro.platform.file
             - -Djava.util.concurrent.ForkJoinPool.common.exceptionHandler=dev.ikm.tinkar.common.alert.UncaughtExceptionAlertStreamer
             - --add-modules jdk.incubator.vector

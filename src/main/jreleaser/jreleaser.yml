@@ -26,6 +26,9 @@ assemble:
           - -Xmx42g
           - --add-opens javafx.graphics/javafx.scene=org.controlsfx.controls
           - --add-exports javafx.controls/com.sun.javafx.scene.control.behavior=dev.ikm.komet.navigator
+          # MacAppMenu: About, Settings and Quit in the macOS app menu, through JavaFX's glass classes.
+          - --add-exports javafx.graphics/com.sun.glass.ui=dev.ikm.komet.desktop
+          - --add-opens javafx.graphics/com.sun.glass.ui.mac=dev.ikm.komet.desktop
           - --add-exports javafx.base/com.sun.javafx.event=one.jpro.platform.file
           - --add-modules jdk.incubator.vector
           # Lucene 10.5.1 turns its Vector API code on only up to Java 26 and warns on 27.

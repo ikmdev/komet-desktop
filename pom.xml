@@ -528,6 +528,9 @@
                             <arg>${javac.maxwarns}</arg>
                             <arg>-Xmaxerrs</arg>
                             <arg>10000</arg>
+                            <!-- MacAppMenu reaches the macOS app menu through JavaFX's glass classes. -->
+                            <arg>--add-exports</arg>
+                            <arg>javafx.graphics/com.sun.glass.ui=dev.ikm.komet.desktop</arg>
                         </compilerArgs>
                         <annotationProcessorPathsUseDepMgmt>true</annotationProcessorPathsUseDepMgmt>
                         <annotationProcessorPaths combine.children="append">
@@ -536,6 +539,16 @@
                                 <artifactId>nid-check</artifactId>
                             </path>
                         </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <configuration>
+                        <!-- MacAppMenu reaches the macOS app menu through JavaFX's glass classes. -->
+                        <additionalOptions combine.children="append">
+                            <additionalOption>--add-exports javafx.graphics/com.sun.glass.ui=dev.ikm.komet.desktop</additionalOption>
+                        </additionalOptions>
                     </configuration>
                 </plugin>
                 <plugin>

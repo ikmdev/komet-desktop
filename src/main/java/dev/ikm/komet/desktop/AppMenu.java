@@ -143,6 +143,11 @@ public class AppMenu {
      * that {@link WindowMenuManager} inserts before Help for a window it lists. Before one is open it has
      * File, Exchange and Help.
      *
+     * <p>On macOS, About, Settings and Quit go in the app menu instead, the one named after the app, as on
+     * every Mac app: {@link MacAppMenu} puts them there once the first window is shown, and each menu bar then
+     * drops its own. Elsewhere, and on a Mac where the app menu cannot be reached, About is in Help and
+     * Settings and Quit are in File.
+     *
      * @param stage             the window the menu bar is for, which Close Window and the dialogs act on;
      *                          {@code null} when there is none yet
      * @param knowledgeBaseOpen whether a knowledge base is open
@@ -156,7 +161,43 @@ public class AppMenu {
         }
         menuBar.getMenus().addAll(createExchangeMenu(stage), createHelpMenu());
         menuBar.setUseSystemMenuBar(true);
+        MacAppMenu.whenInstalled(() -> withoutAppCommands(menuBar));
+        MacAppMenu.installWhenShown(stage != null ? stage : App.primaryStage,
+                this::showAboutDialog,
+                () -> SettingsDialog.show(frontWindow(App.primaryStage)),
+                () -> app.quit());
         return menuBar;
+    }
+
+    /**
+     * The key About, Settings and Quit are marked with, the commands that go in the app menu on macOS.
+     */
+    private static final String APP_COMMAND = "komet.appCommand";
+
+    private static MenuItem appCommand(MenuItem item) {
+        item.getProperties().put(APP_COMMAND, true);
+        return item;
+    }
+
+    /**
+     * Takes About, Settings and Quit out of a menu bar, once the macOS app menu has them, with the separators
+     * that set them apart.
+     *
+     * @param menuBar a menu bar from {@link #menuBar(Stage, boolean, List)}
+     */
+    static void withoutAppCommands(MenuBar menuBar) {
+        for (Menu menu : menuBar.getMenus()) {
+            if (menu.getItems().removeIf(item -> item.getProperties().containsKey(APP_COMMAND))) {
+                List<MenuItem> items = menu.getItems();
+                for (int index = items.size() - 1; index >= 0; index--) {
+                    boolean separatesNothing = index == 0 || index == items.size() - 1
+                            || items.get(index - 1) instanceof SeparatorMenuItem;
+                    if (items.get(index) instanceof SeparatorMenuItem && separatesNothing) {
+                        items.remove(index);
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -358,7 +399,7 @@ public class AppMenu {
 
     /**
      * File: the window's own commands, the dataset commands once a knowledge base is open, Close Window,
-     * the settings, and Quit.
+     * the settings, and Quit. On macOS Settings and Quit leave for the app menu (see {@link MacAppMenu}).
      */
     private Menu createFileMenu(Stage stage, boolean knowledgeBaseOpen, List<MenuItem> windowItems) {
         Menu fileMenu = new Menu("File");
@@ -381,7 +422,7 @@ public class AppMenu {
         closeWindow.setDisable(IS_BROWSER || stage == null);
         fileMenu.getItems().addAll(closeWindow, new SeparatorMenuItem());
 
-        MenuItem settings = new MenuItem("Settings…");
+        MenuItem settings = appCommand(new MenuItem("Settings…"));
         settings.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN));
         settings.setOnAction(_ -> SettingsDialog.show(stage));
         fileMenu.getItems().add(settings);
@@ -394,7 +435,7 @@ public class AppMenu {
             fileMenu.getItems().add(classicPreferences);
         }
 
-        MenuItem quit = new MenuItem("Quit");
+        MenuItem quit = appCommand(new MenuItem("Quit"));
         quit.setAccelerator(new KeyCodeCombination(KeyCode.Q, KeyCombination.SHORTCUT_DOWN));
         quit.setOnAction(_ -> app.quit());
         fileMenu.getItems().addAll(new SeparatorMenuItem(), quit);
@@ -454,14 +495,22 @@ public class AppMenu {
      * bar's own window. A menu's popup is not a stage, so it never counts as the window in front.
      */
     private static Optional<TextInputControl> focusedText(Stage stage) {
-        Window window = Window.getWindows().stream()
-                .filter(candidate -> candidate instanceof Stage && candidate.isFocused())
-                .findFirst()
-                .orElse(stage);
+        Window window = frontWindow(stage);
         if (window == null || window.getScene() == null) {
             return Optional.empty();
         }
         return window.getScene().getFocusOwner() instanceof TextInputControl text ? Optional.of(text) : Optional.empty();
+    }
+
+    /**
+     * The window in front: the stage that has the focus, or {@code fallback} when none has. A menu's popup is
+     * not a stage, so it never counts as the window in front.
+     */
+    private static Window frontWindow(Stage fallback) {
+        return Window.getWindows().stream()
+                .filter(candidate -> candidate instanceof Stage && candidate.isFocused())
+                .findFirst()
+                .orElse(fallback);
     }
 
     /** View: the landing page and Classic Komet, then the windows that report on Komet itself. */
@@ -491,14 +540,14 @@ public class AppMenu {
         return viewMenu;
     }
 
-    /** Help: the getting-started page, and About Komet. */
+    /** Help: the getting-started page, and About Komet, which on macOS leaves for the app menu. */
     private Menu createHelpMenu() {
         Menu helpMenu = new Menu("Help");
         MenuItem gettingStarted = new MenuItem("Getting started");
         // Open the IKE getting-started page in the OS default web browser (works on desktop and
         // under JPro). HostServices delegates to the operating system's registered URL handler.
         gettingStarted.setOnAction(event -> app.getHostServices().showDocument(GETTING_STARTED_URL));
-        MenuItem about = new MenuItem("About Komet");
+        MenuItem about = appCommand(new MenuItem("About Komet"));
         about.setOnAction(_ -> showAboutDialog());
         helpMenu.getItems().addAll(gettingStarted, new SeparatorMenuItem(), about);
         return helpMenu;
