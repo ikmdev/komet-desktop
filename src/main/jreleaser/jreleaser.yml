@@ -41,7 +41,8 @@ assemble:
         types: [pkg]
         icon: ${project.basedir}/src/main/resources/icons/KOMET.icns
         resourceDir: ${project.basedir}/src/main/resources/installer/resourceDir_unix
-        packageName: Komet Desktop
+        # The name in the menu bar, and in its Hide and Quit items (CFBundleName); the .app keeps appName.
+        packageName: Komet
         sign: true
         signingKeyUsername: "Keith Eugene Campbell (8WUE5BZ4BP)"
         packageIdentifier: dev.ikm.komet.desktop

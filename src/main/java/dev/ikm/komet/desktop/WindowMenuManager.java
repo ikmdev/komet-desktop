@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -85,6 +86,15 @@ public class WindowMenuManager implements ListChangeListener<Window> {
                         .ifPresentOrElse(
                                 windowMenu -> addWindowMenuItems(stage, windowMenu),
                                 () -> Platform.runLater(() -> {
+                                    // Windows registered together each ask for the menu before the first
+                                    // request has run; the later requests find it and fill it again.
+                                    Optional<Menu> added = menuBar.getMenus().stream()
+                                            .filter(m -> "Window".equals(m.getText()))
+                                            .findFirst();
+                                    if (added.isPresent()) {
+                                        addWindowMenuItems(stage, added.get());
+                                        return;
+                                    }
                                     Menu windowMenu = new Menu("Window");
                                     int insertAt = menuBar.getMenus().size();
                                     for (int i = 0; i < menuBar.getMenus().size(); i++) {

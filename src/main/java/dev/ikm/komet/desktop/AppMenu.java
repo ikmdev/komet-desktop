@@ -28,8 +28,6 @@ import dev.ikm.komet.preferences.KometPreferences;
 import dev.ikm.komet.preferences.KometPreferencesImpl;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
-import javafx.application.Platform;
-import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -43,6 +41,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -57,7 +56,10 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.prefs.BackingStoreException;
 
 import static dev.ikm.komet.desktop.App.*;
@@ -86,124 +88,75 @@ public class AppMenu {
     }
 
     /**
-     * create the menu for windows used on a journal window (ie no vbox at the top of a border pane)
-     * @param borderPane border pane for the journal
-     * @param stage stage for the journal window
-     */
-    void generateMsWindowsMenu(BorderPane borderPane, Stage stage) {
-        this.generateMsWindowsMenu(borderPane, stage, null);
-    }
-
-    /**
-     * Creates the menu for a window that places the menu bar itself: a journal window, whose menu bar
-     * goes in its header rather than at the top of its root.
+     * Gives a page of the main window the menu bar every Komet window has: the login, data source and
+     * loading pages, which come before a knowledge base is open. Until one is, the menu bar has File,
+     * Exchange and Help. The page is not listed in the Window menu; the landing page that follows it is.
      *
-     * @param stage        the window's stage
-     * @param menuBarPlacer puts the finished menu bar in the window
+     * @param page the page's root, which the menu bar goes at the top of
      */
-    void generateMsWindowsMenu(Stage stage, java.util.function.Consumer<MenuBar> menuBarPlacer) {
-        menuBarPlacer.accept(buildMsWindowsMenuBar(stage));
-    }
-
-    /**
-     * create the menu for windows for classic komet
-     * @param kometRoot border pane for classic komet
-     * @param stage stage for classic komet
-     * @param topBarVBox contains the top of the border pane with the parent coordinate menu as well as the
-     *                   menu we will add to it
-     */
-    void generateMsWindowsMenu(BorderPane kometRoot, Stage stage, VBox topBarVBox) {
-        MenuBar menuBar = buildMsWindowsMenuBar(stage);
-        if (topBarVBox != null) {
-            // add menu to the classic komet top bar
-            Platform.runLater(() -> topBarVBox.getChildren().addFirst(menuBar));
-        } else {
-            // add menu to the top of the window
-            Platform.runLater(() -> kometRoot.setTop(menuBar));
+    void installMenuBar(Parent page) {
+        MenuBar menuBar = menuBar(App.primaryStage, App.state.get() == RUNNING, List.of());
+        if (page instanceof BorderPane borderPane) {
+            borderPane.setTop(menuBar);
+        } else if (page instanceof Pane pane) {
+            pane.getChildren().addFirst(menuBar);
         }
     }
 
-    /** The File, Edit, Exchange, Window and Help menus of a journal or classic window, registered for the stage. */
-    private MenuBar buildMsWindowsMenuBar(Stage stage) {
-        MenuBar menuBar = new MenuBar();
-
-        Menu fileMenu = new Menu("File");
-        MenuItem about = new MenuItem("About");
-        about.setOnAction(_ -> showAboutDialog());
-        fileMenu.getItems().add(about);
-        MenuItem importMenuItem = new MenuItem("Import Dataset");
-        importMenuItem.setOnAction(actionEvent -> openImport(stage));
-        fileMenu.getItems().add(importMenuItem);
-        MenuItem exportDatasetMenuItem = new MenuItem("Export Dataset");
-        exportDatasetMenuItem.setOnAction(actionEvent -> openExport(stage));
-        fileMenu.getItems().add(exportDatasetMenuItem);
-        MenuItem settingsMenuItem = new MenuItem("Settings...");
-        settingsMenuItem.setOnAction(actionEvent -> SettingsDialog.show(stage));
-        fileMenu.getItems().addAll(new SeparatorMenuItem(), settingsMenuItem, new SeparatorMenuItem());
-        MenuItem menuItemQuit = new MenuItem("Quit");
-        menuItemQuit.setAccelerator(new KeyCodeCombination(KeyCode.Q, KeyCombination.SHORTCUT_DOWN));
-        menuItemQuit.setOnAction(actionEvent -> app.quit());
-        fileMenu.getItems().add(menuItemQuit);
-
-        Menu editMenu = new Menu("Edit");
-        MenuItem landingPage = new MenuItem("Landing Page");
-        landingPage.setAccelerator(new KeyCodeCombination(KeyCode.L, KeyCombination.SHORTCUT_DOWN));
-        landingPage.setOnAction(actionEvent -> app.appPages.launchLandingPage(App.primaryStage, userProperty.get()));
-        landingPage.setDisable(IS_BROWSER);
-        editMenu.getItems().add(landingPage);
-
-        Menu helpMenu = createHelpMenu();
-
-        menuBar.getMenus().addAll(fileMenu, editMenu, createExchangeMenu(stage), helpMenu);
-        menuBar.setUseSystemMenuBar(true);
-
-        // Register with WindowMenuManager — inserts a "Window" menu before "Help"
+    /**
+     * Gives a window the menu bar every Komet window has, and lists the window in every window's Window
+     * menu. Windows differ only in commands of their own, which come first in File: the Layout Editor's
+     * Save Layout.
+     *
+     * @param stage       the window
+     * @param placer      puts the menu bar in the window: at the top of its root, or in its header
+     * @param windowItems the window's own commands, first in its File menu
+     */
+    void installMenuBar(Stage stage, Consumer<MenuBar> placer, MenuItem... windowItems) {
+        MenuBar menuBar = menuBar(stage, true, List.of(windowItems));
+        placer.accept(menuBar);
+        // Inserts the live Window menu before Help.
         WindowMenuManager.addStage(stage, menuBar);
-        return menuBar;
     }
 
     /**
-     * Builds and attaches the Knowledge Layout Editor's window menu bar, then registers the
-     * stage with {@link WindowMenuManager} so that a live "Window" menu (listing all open
-     * windows) is inserted before "Help" and kept up to date. Uses the same mechanism as the
-     * journal and landing windows ({@code setUseSystemMenuBar} plus stage tracking) rather than
-     * a bespoke per-window bar.
+     * The Layout Editor's Save Layout, the one command a window has of its own: first in the editor's File
+     * menu, and enabled once the layout has a title.
      *
-     * @param root       the editor window's root border pane the menu bar is attached to
-     * @param stage      the editor window's stage, tracked for the Window menu
-     * @param controller the editor controller, used to trigger Save Layout and reflect its enabled state
+     * @param controller the editor, which saves the layout
+     * @return the menu item
      */
-    void generateKLEditorMenu(BorderPane root, Stage stage, KLEditorMainScreenController controller) {
-        MenuBar menuBar = new MenuBar();
-
-        Menu fileMenu = new Menu("File");
+    MenuItem saveLayoutItem(KLEditorMainScreenController controller) {
         MenuItem saveLayout = new MenuItem("Save Layout");
         saveLayout.setAccelerator(new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN));
-        saveLayout.setOnAction(actionEvent -> controller.saveWindow());
+        saveLayout.setOnAction(_ -> controller.saveWindow());
         saveLayout.disableProperty().bind(controller.titleIsEmpty());
-        MenuItem about = new MenuItem("About");
-        about.setOnAction(actionEvent -> showAboutDialog());
-        MenuItem closeWindow = new MenuItem("Close");
-        closeWindow.setAccelerator(new KeyCodeCombination(KeyCode.W, KeyCombination.SHORTCUT_DOWN));
-        closeWindow.setOnAction(actionEvent -> stage.close());
-        fileMenu.getItems().addAll(saveLayout, new SeparatorMenuItem(), about, new SeparatorMenuItem(), closeWindow);
+        return saveLayout;
+    }
 
-        Menu editMenu = new Menu("Edit");
-        MenuItem landingPage = new MenuItem("Landing Page");
-        landingPage.setAccelerator(new KeyCodeCombination(KeyCode.L, KeyCombination.SHORTCUT_DOWN));
-        landingPage.setOnAction(actionEvent -> app.appPages.launchLandingPage(App.primaryStage, userProperty.get()));
-        landingPage.setDisable(IS_BROWSER);
-        editMenu.getItems().add(landingPage);
-
-        Menu helpMenu = createHelpMenu();
-
-        menuBar.getMenus().addAll(fileMenu, editMenu, createExchangeMenu(stage), helpMenu);
+    /**
+     * The menu bar of every Komet window. It is defined once, so each window offers the same menus in the
+     * same order on every platform: in the window on Windows and Linux (a journal has it in its header), and
+     * in the screen's menu bar on macOS, which the window in front supplies.
+     *
+     * <p>With a knowledge base open it has File, Edit, View, Tools, Exchange and Help, and the Window menu
+     * that {@link WindowMenuManager} inserts before Help for a window it lists. Before one is open it has
+     * File, Exchange and Help.
+     *
+     * @param stage             the window the menu bar is for, which Close Window and the dialogs act on;
+     *                          {@code null} when there is none yet
+     * @param knowledgeBaseOpen whether a knowledge base is open
+     * @param windowItems       the window's own commands, first in its File menu
+     * @return the menu bar, set to use the system menu bar where the platform has one
+     */
+    MenuBar menuBar(Stage stage, boolean knowledgeBaseOpen, List<MenuItem> windowItems) {
+        MenuBar menuBar = new MenuBar(createFileMenu(stage, knowledgeBaseOpen, windowItems));
+        if (knowledgeBaseOpen) {
+            menuBar.getMenus().addAll(createEditMenu(stage), createViewMenu(stage), createToolsMenu());
+        }
+        menuBar.getMenus().addAll(createExchangeMenu(stage), createHelpMenu());
         menuBar.setUseSystemMenuBar(true);
-
-        // Register with WindowMenuManager — inserts a live "Window" menu before "Help"
-        WindowMenuManager.addStage(stage, menuBar);
-
-        Platform.runLater(() -> root.setTop(menuBar));
+        return menuBar;
     }
 
     /**
@@ -252,51 +205,6 @@ public class AppMenu {
     public void showAboutDialog() {
         AboutDialog aboutDialog = new AboutDialog();
         aboutDialog.showAndWait();
-    }
-
-    /**
-     * Builds and attaches a menu bar to the given parent without stage tracking.
-     * Used for transient pages (login, data source selection) that don't need a Window menu.
-     */
-    void setupMenus(Parent parent) {
-        MenuBar menuBar = buildMenuBar();
-        menuBar.setUseSystemMenuBar(true);
-        if (parent instanceof BorderPane borderPane) {
-            borderPane.setTop(menuBar);
-        } else if (parent instanceof Pane pane) {
-            pane.getChildren().addFirst(menuBar);
-        }
-    }
-
-    /**
-     * Builds and attaches a menu bar to the given border pane, then registers the stage with
-     * {@link WindowMenuManager} so that a "Window" menu (listing all open windows) is
-     * automatically inserted before "Help" and kept up to date.
-     */
-    void setupMenus(BorderPane borderPane, Stage stage) {
-        MenuBar menuBar = buildMenuBar();
-        menuBar.setUseSystemMenuBar(true);
-        borderPane.setTop(menuBar);
-        WindowMenuManager.addStage(stage, menuBar);
-    }
-
-    private MenuBar buildMenuBar() {
-        Menu kometAppMenu = new Menu("Komet");
-        MenuItem prefsItem = new MenuItem("Komet preferences...");
-        prefsItem.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN));
-        prefsItem.setOnAction(event -> kometPreferencesStage.showPreferences());
-        MenuItem quitItem = new MenuItem("Quit");
-        quitItem.setAccelerator(new KeyCodeCombination(KeyCode.Q, KeyCombination.SHORTCUT_DOWN));
-        quitItem.setOnAction(event -> app.quit());
-        kometAppMenu.getItems().addAll(prefsItem, new SeparatorMenuItem(), quitItem);
-
-        MenuBar menuBar = new MenuBar(kometAppMenu);
-        if (App.state.get() == RUNNING) {
-            menuBar.getMenus().addAll(createFileMenu(), createEditMenu(), createViewMenu(), createToolsMenu());
-        }
-        menuBar.getMenus().add(createExchangeMenu(App.primaryStage));
-        menuBar.getMenus().add(createHelpMenu());
-        return menuBar;
     }
 
     private Menu createToolsMenu() {
@@ -448,41 +356,126 @@ public class AppMenu {
         return chooser.showOpenDialog(owner);
     }
 
-    private Menu createFileMenu() {
+    /**
+     * File: the window's own commands, the dataset commands once a knowledge base is open, Close Window,
+     * the settings, and Quit.
+     */
+    private Menu createFileMenu(Stage stage, boolean knowledgeBaseOpen, List<MenuItem> windowItems) {
         Menu fileMenu = new Menu("File");
+        if (!windowItems.isEmpty()) {
+            fileMenu.getItems().addAll(windowItems);
+            fileMenu.getItems().add(new SeparatorMenuItem());
+        }
+        if (knowledgeBaseOpen) {
+            MenuItem importDataset = new MenuItem("Import Dataset…");
+            importDataset.setOnAction(_ -> openImport(stage));
+            MenuItem exportDataset = new MenuItem("Export Dataset…");
+            exportDataset.setOnAction(_ -> openExport(stage));
+            fileMenu.getItems().addAll(importDataset, exportDataset, new SeparatorMenuItem());
+        }
 
-        // Import Dataset Menu Item
-        MenuItem importDatasetMenuItem = new MenuItem("Import Dataset...");
-        importDatasetMenuItem.setOnAction(actionEvent -> openImport(App.primaryStage));
+        MenuItem closeWindow = new MenuItem("Close Window");
+        closeWindow.setAccelerator(new KeyCodeCombination(KeyCode.W, KeyCombination.SHORTCUT_DOWN));
+        // The request the window's close button makes, so the window does what it does then.
+        closeWindow.setOnAction(_ -> stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST)));
+        closeWindow.setDisable(IS_BROWSER || stage == null);
+        fileMenu.getItems().addAll(closeWindow, new SeparatorMenuItem());
 
-        // Export Dataset Menu Item
-        MenuItem exportDatasetMenuItem = new MenuItem("Export Dataset...");
-        exportDatasetMenuItem.setOnAction(actionEvent -> openExport(App.primaryStage));
+        MenuItem settings = new MenuItem("Settings…");
+        settings.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN));
+        settings.setOnAction(_ -> SettingsDialog.show(stage));
+        fileMenu.getItems().add(settings);
+        if (knowledgeBaseOpen) {
+            // Classic Komet's preferences exist once a Classic Komet window has been opened.
+            MenuItem classicPreferences = new MenuItem("Classic Komet Preferences…");
+            classicPreferences.setOnAction(_ -> kometPreferencesStage.showPreferences());
+            classicPreferences.setDisable(kometPreferencesStage == null);
+            fileMenu.setOnShowing(_ -> classicPreferences.setDisable(kometPreferencesStage == null));
+            fileMenu.getItems().add(classicPreferences);
+        }
 
-        // Add menu items to the File menu
-        fileMenu.getItems().addAll(importDatasetMenuItem, exportDatasetMenuItem);
-
+        MenuItem quit = new MenuItem("Quit");
+        quit.setAccelerator(new KeyCodeCombination(KeyCode.Q, KeyCombination.SHORTCUT_DOWN));
+        quit.setOnAction(_ -> app.quit());
+        fileMenu.getItems().addAll(new SeparatorMenuItem(), quit);
         return fileMenu;
     }
 
-    private Menu createEditMenu() {
+    /**
+     * Edit: Undo, Redo, Cut, Copy, Paste and Select All, done to the text field or area that has the focus,
+     * each enabled as the menu opens when it applies to that text. They have no shortcuts: a text field takes
+     * its own keys, and on macOS a shortcut in the menu bar reaches the menu first, away from controls with
+     * keys of their own, such as a definition tree's undo.
+     */
+    private Menu createEditMenu(Stage stage) {
         Menu editMenu = new Menu("Edit");
         editMenu.getItems().addAll(
-                createMenuItem("Undo"),
-                createMenuItem("Redo"),
+                textCommand(stage, "Undo", TextInputControl::isUndoable, TextInputControl::undo),
+                textCommand(stage, "Redo", TextInputControl::isRedoable, TextInputControl::redo),
                 new SeparatorMenuItem(),
-                createMenuItem("Cut"),
-                createMenuItem("Copy"),
-                createMenuItem("Paste"),
-                createMenuItem("Select All"));
+                textCommand(stage, "Cut", text -> text.isEditable() && hasSelection(text), TextInputControl::cut),
+                textCommand(stage, "Copy", AppMenu::hasSelection, TextInputControl::copy),
+                textCommand(stage, "Paste", TextInputControl::isEditable, TextInputControl::paste),
+                new SeparatorMenuItem(),
+                textCommand(stage, "Select All", text -> text.getLength() > 0, TextInputControl::selectAll));
+        editMenu.setOnShowing(_ -> {
+            Optional<TextInputControl> focused = focusedText(stage);
+            editMenu.getItems().forEach(item -> {
+                if (item.getProperties().get(TEXT_COMMAND) instanceof TextCommand command) {
+                    item.setDisable(focused.filter(command.applies()).isEmpty());
+                }
+            });
+        });
         return editMenu;
     }
 
-    private Menu createViewMenu() {
+    /** The key an Edit item keeps its {@link TextCommand} under, for the menu to enable it as it opens. */
+    private static final String TEXT_COMMAND = "komet.textCommand";
+
+    /** An Edit command: when it applies to a text field or area, and what it does to it. */
+    private record TextCommand(Predicate<TextInputControl> applies, Consumer<TextInputControl> action) {
+    }
+
+    private static MenuItem textCommand(Stage stage, String name, Predicate<TextInputControl> applies,
+                                        Consumer<TextInputControl> action) {
+        MenuItem item = new MenuItem(name);
+        item.getProperties().put(TEXT_COMMAND, new TextCommand(applies, action));
+        item.setOnAction(_ -> focusedText(stage).filter(applies).ifPresent(action));
+        item.setDisable(true);
+        return item;
+    }
+
+    private static boolean hasSelection(TextInputControl text) {
+        return text.getSelection().getLength() > 0;
+    }
+
+    /**
+     * The text field or area that has the focus in the window in front, or, when no window is, in the menu
+     * bar's own window. A menu's popup is not a stage, so it never counts as the window in front.
+     */
+    private static Optional<TextInputControl> focusedText(Stage stage) {
+        Window window = Window.getWindows().stream()
+                .filter(candidate -> candidate instanceof Stage && candidate.isFocused())
+                .findFirst()
+                .orElse(stage);
+        if (window == null || window.getScene() == null) {
+            return Optional.empty();
+        }
+        return window.getScene().getFocusOwner() instanceof TextInputControl text ? Optional.of(text) : Optional.empty();
+    }
+
+    /** View: the landing page and Classic Komet, then the windows that report on Komet itself. */
+    private Menu createViewMenu(Stage stage) {
         Menu viewMenu = new Menu("View");
-        MenuItem classicKometMenuItem = new MenuItem("Classic Komet");
-        classicKometMenuItem.setAccelerator(new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN));
-        classicKometMenuItem.setOnAction(actionEvent -> {
+        MenuItem landingPage = new MenuItem("Landing Page");
+        landingPage.setAccelerator(new KeyCodeCombination(KeyCode.L, KeyCombination.SHORTCUT_DOWN));
+        landingPage.setOnAction(_ -> app.appPages.launchLandingPage(App.primaryStage, userProperty.get()));
+        // The landing page loads afresh when it is opened, so it does not open itself.
+        landingPage.setDisable(IS_BROWSER || (stage != null && stage == App.primaryStage));
+
+        MenuItem classicKomet = new MenuItem("Classic Komet");
+        // No shortcut: ⌘K is a stamped document's Link, and on macOS the menu bar would take it first.
+        classicKomet.setOnAction(_ -> {
             try {
                 app.appClassicKomet.launchClassicKomet();
             } catch (IOException | BackingStoreException e) {
@@ -490,33 +483,25 @@ public class AppMenu {
             }
         });
         MenuItem warningsAndErrorsItem = new MenuItem("Warnings and Errors");
-        warningsAndErrorsItem.setOnAction(actionEvent -> WarningsAndErrorsWindow.show());
+        warningsAndErrorsItem.setOnAction(_ -> WarningsAndErrorsWindow.show());
         MenuItem storageItem = new MenuItem("Storage");
-        storageItem.setOnAction(actionEvent -> StorageWindow.show());
-        viewMenu.getItems().addAll(classicKometMenuItem, createResourceUsageItem(), warningsAndErrorsItem, storageItem);
+        storageItem.setOnAction(_ -> StorageWindow.show());
+        viewMenu.getItems().addAll(landingPage, classicKomet, new SeparatorMenuItem(),
+                createResourceUsageItem(), warningsAndErrorsItem, storageItem);
         return viewMenu;
     }
 
+    /** Help: the getting-started page, and About Komet. */
     private Menu createHelpMenu() {
         Menu helpMenu = new Menu("Help");
         MenuItem gettingStarted = new MenuItem("Getting started");
         // Open the IKE getting-started page in the OS default web browser (works on desktop and
         // under JPro). HostServices delegates to the operating system's registered URL handler.
         gettingStarted.setOnAction(event -> app.getHostServices().showDocument(GETTING_STARTED_URL));
-        helpMenu.getItems().add(gettingStarted);
+        MenuItem about = new MenuItem("About Komet");
+        about.setOnAction(_ -> showAboutDialog());
+        helpMenu.getItems().addAll(gettingStarted, new SeparatorMenuItem(), about);
         return helpMenu;
-    }
-
-
-    private MenuItem createMenuItem(String title) {
-        MenuItem menuItem = new MenuItem(title);
-        menuItem.setOnAction(this::handleEvent);
-        return menuItem;
-    }
-
-
-    private void handleEvent(ActionEvent actionEvent) {
-        LOG.debug("clicked " + actionEvent.getSource());  // NOSONAR
     }
 
 

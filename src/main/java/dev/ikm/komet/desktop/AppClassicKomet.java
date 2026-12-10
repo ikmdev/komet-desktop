@@ -24,6 +24,7 @@ import dev.ikm.komet.table.TableNodeFactory;
 import dev.ikm.tinkar.common.alert.AlertObject;
 import dev.ikm.tinkar.common.alert.AlertStreams;
 import dev.ikm.tinkar.common.binary.Encodable;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MenuItem;
@@ -99,7 +100,7 @@ public class AppClassicKomet {
         Scene kometScene = new Scene(kometRoot, 1800, 1024);
         addStylesheets(kometScene, KOMET_CSS);
 
-        app.appMenu.generateMsWindowsMenu(kometRoot, classicKometStage);
+        app.appMenu.installMenuBar(classicKometStage, menuBar -> Platform.runLater(() -> kometRoot.setTop(menuBar)));
 
         classicKometStage.setScene(kometScene);
 

@@ -110,7 +110,7 @@ public class AppPages {
         app.rootPane.getChildren().setAll(loginPane);
         stage.setTitle("KOMET Login");
 
-        app.appMenu.setupMenus(loginPane);
+        app.appMenu.installMenuBar(loginPane);
     }
 
     void launchSelectDataSourcePage(Stage stage) {
@@ -128,7 +128,7 @@ public class AppPages {
             app.rootPane.getChildren().setAll(sourceRoot);
             stage.setTitle("KOMET Startup");
 
-            app.appMenu.setupMenus(app.rootPane);
+            app.appMenu.installMenuBar(app.rootPane);
         } catch (IOException ex) {
             LOG.error("Failed to initialize the select data source window", ex);
         }
@@ -318,7 +318,7 @@ public class AppPages {
                 SelectDataSourceController.prepareDataSource(controller, found.option());
                 app.rootPane.getChildren().setAll(SelectDataSourceController.loadingProgressView());
                 stage.setTitle("KOMET Startup");
-                app.appMenu.setupMenus(app.rootPane);
+                app.appMenu.installMenuBar(app.rootPane);
                 App.state.set(AppState.SELECTED_DATA_SOURCE);
                 return true;
             }
@@ -387,7 +387,7 @@ public class AppPages {
                     null);
             landingAssistantSidebar.ifPresent(sidebar -> sidebar.setHostName("Landing page"));
 
-            app.appMenu.setupMenus(landingPageBorderPane, stage);
+            app.appMenu.installMenuBar(stage, landingPageBorderPane::setTop);
         } catch (IOException e) {
             LOG.error("Failed to initialize the landing page window", e);
         }
@@ -448,7 +448,7 @@ public class AppPages {
         // It must be in place before registering with WindowMenuManager, which sorts stages by title.
         journalStage.titleProperty().bind(JournalNames.get().nameProperty(journalTopic));
 
-        app.appMenu.generateMsWindowsMenu(journalStage, journalController::setMenuBar);
+        app.appMenu.installMenuBar(journalStage, journalController::setMenuBar);
 
         // Get the UUID-based directory name from preferences
         String journalDirName = journalWindowSettings.getValue(JOURNAL_DIR_NAME);
@@ -568,12 +568,14 @@ public class AppPages {
         Stage klEditorWindowStage = new Stage();
         klEditorWindowStage.getIcons().setAll(app.appIcon);
         klEditorWindowStage.setScene(sourceScene);
-        // Set the title before generateKLEditorMenu(...) registers the stage with
+        // Set the title before installMenuBar(...) registers the stage with
         // WindowMenuManager, so this window is labelled correctly in every window's Window menu
         // (mirrors the journal window's setTitle-then-menu ordering).
         klEditorWindowStage.setTitle("Knowledge Layout Editor");
 
-        app.appMenu.generateKLEditorMenu((BorderPane) root, klEditorWindowStage, klEditorMainScreenController);
+        final BorderPane editorPane = (BorderPane) root;
+        app.appMenu.installMenuBar(klEditorWindowStage, menuBar -> Platform.runLater(() -> editorPane.setTop(menuBar)),
+                app.appMenu.saveLayoutItem(klEditorMainScreenController));
 
         // The assistant sidebar, its open button over the canvas. The editor's scene has its own
         // stylesheets, so the pane's container carries the two the assistant is styled by elsewhere,
