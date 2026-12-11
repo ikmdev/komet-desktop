@@ -22,6 +22,9 @@ import javafx.geometry.Point2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
+import javafx.scene.control.MenuItem;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
@@ -213,6 +216,49 @@ class UiDriverTest {
             assertEquals("clicked text second", send(port, "click-text " + row.substring(0, row.indexOf(':')) + " second"));
             onFx(() -> null);
             assertTrue(clicked.get(), "the text's own handler heard the click");
+        } finally {
+            server.close();
+            onFx(() -> {
+                stage.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void aMenuBarsCommandIsDoneByNameAndAWindowIsListedWithWhereItIs() throws Exception {
+        AtomicReference<String> chosen = new AtomicReference<>("");
+        Stage stage = onFx(() -> {
+            MenuItem left = new MenuItem("Left");
+            left.setOnAction(_ -> chosen.set("Left"));
+            Menu moveAndResize = new Menu("Move & Resize", null, new MenuItem("Halves"), left);
+            MenuBar menuBar = new MenuBar(new Menu("File", null, new MenuItem("Close Window")),
+                    new Menu("Window", null, new MenuItem("Minimize"), moveAndResize));
+            Stage made = new Stage();
+            made.setTitle("driver menu window");
+            made.setScene(new Scene(new VBox(menuBar, new Label("below the menus")), 320, 160));
+            made.setX(140);
+            made.setY(90);
+            made.show();
+            return made;
+        });
+        ServerSocket server = UiDriver.listen(freePort());
+        Thread thread = new Thread(() -> UiDriver.serve(server), "ui-driver-test");
+        thread.setDaemon(true);
+        thread.start();
+        try {
+            int port = server.getLocalPort();
+            String windows = send(port, "windows");
+            String row = windows.lines().filter(line -> line.contains("'driver menu window'")).findFirst()
+                    .orElseThrow(() -> new AssertionError("the window is not listed: " + windows));
+            assertTrue(row.endsWith(" at 140,90"), row);
+            String index = row.substring(0, row.indexOf(':'));
+
+            // A command in a submenu of one of the bar's menus, by its name alone.
+            assertEquals("fired menu item Left", send(port, "menu " + index + " .menu-bar Left"));
+            onFx(() -> null);
+            assertEquals("Left", chosen.get());
+            assertEquals("ERROR no menu item Sideways", send(port, "menu " + index + " .menu-bar Sideways"));
         } finally {
             server.close();
             onFx(() -> {

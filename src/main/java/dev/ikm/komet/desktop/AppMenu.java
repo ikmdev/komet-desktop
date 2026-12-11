@@ -127,7 +127,7 @@ public class AppMenu {
      * @return the menu item
      */
     MenuItem saveLayoutItem(KLEditorMainScreenController controller) {
-        MenuItem saveLayout = new MenuItem("Save Layout");
+        MenuItem saveLayout = MenuGlyph.SAVE.on(new MenuItem("Save Layout"));
         saveLayout.setAccelerator(new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN));
         saveLayout.setOnAction(_ -> controller.saveWindow());
         saveLayout.disableProperty().bind(controller.titleIsEmpty());
@@ -142,6 +142,9 @@ public class AppMenu {
      * <p>With a knowledge base open it has File, Edit, View, Tools, Exchange and Help, and the Window menu
      * that {@link WindowMenuManager} inserts before Help for a window it lists. Before one is open it has
      * File, Exchange and Help.
+     *
+     * <p>Each command has a glyph ({@link MenuGlyph}), which the menus of macOS show beside it as the system's
+     * own menus do; the menus Komet draws in a window on Windows and Linux leave it out.
      *
      * <p>On macOS, About, Settings and Quit go in the app menu instead, the one named after the app, as on
      * every Mac app: {@link MacAppMenu} puts them there once the first window is shown, and each menu bar then
@@ -210,11 +213,11 @@ public class AppMenu {
     Menu createExchangeMenu(Stage stage) {
         Menu exchangeMenu = new Menu("Exchange");
 
-        MenuItem infoMenuItem = new MenuItem("Info");
+        MenuItem infoMenuItem = MenuGlyph.INFO.on(new MenuItem("Info"));
         infoMenuItem.setOnAction(actionEvent -> app.appGithub.infoAction(stage));
-        MenuItem pullMenuItem = new MenuItem("Pull");
+        MenuItem pullMenuItem = MenuGlyph.PULL.on(new MenuItem("Pull"));
         pullMenuItem.setOnAction(actionEvent -> app.appGithub.executeGitTask(PULL, stage));
-        MenuItem pushMenuItem = new MenuItem("Sync");
+        MenuItem pushMenuItem = MenuGlyph.SYNC.on(new MenuItem("Sync"));
         pushMenuItem.setOnAction(actionEvent -> app.appGithub.executeGitTask(SYNC, stage));
 
         exchangeMenu.getItems().addAll(infoMenuItem, pullMenuItem, pushMenuItem);
@@ -250,25 +253,25 @@ public class AppMenu {
 
     private Menu createToolsMenu() {
         Menu toolsMenu = new Menu("Tools");
-        MenuItem withdrawDuplicatesItem = new MenuItem("Validate Single-Semantic Patterns…");
+        MenuItem withdrawDuplicatesItem = MenuGlyph.VALIDATE.on(new MenuItem("Validate Single-Semantic Patterns…"));
         withdrawDuplicatesItem.setOnAction(actionEvent -> openDuplicateSemanticWithdrawer());
-        MenuItem summarizeChangeSetItem = new MenuItem("Summarize Change Set…");
+        MenuItem summarizeChangeSetItem = MenuGlyph.SUMMARIZE.on(new MenuItem("Summarize Change Set…"));
         summarizeChangeSetItem.setOnAction(actionEvent -> openChangeSetSummary());
-        MenuItem inspectChangeSetItem = new MenuItem("Inspect Change Set…");
+        MenuItem inspectChangeSetItem = MenuGlyph.INSPECT.on(new MenuItem("Inspect Change Set…"));
         inspectChangeSetItem.setOnAction(actionEvent -> openChangeSetTool("Change Set Inspection",
                 changeSet -> new ChangeSetInspection(changeSet).call().text()));
-        MenuItem verifyChangeSetItem = new MenuItem("Verify Change Set…");
+        MenuItem verifyChangeSetItem = MenuGlyph.VERIFY.on(new MenuItem("Verify Change Set…"));
         verifyChangeSetItem.setOnAction(actionEvent -> openChangeSetTool("Change Set Verification",
                 changeSet -> new ChangeSetVerification(changeSet).call().text()));
-        MenuItem expandChangeSetItem = new MenuItem("Expand Change Set…");
+        MenuItem expandChangeSetItem = MenuGlyph.EXPAND.on(new MenuItem("Expand Change Set…"));
         expandChangeSetItem.setOnAction(actionEvent -> openChangeSetRewrite("Change Set Expansion", "-expanded",
                 (changeSet, target) -> new ChangeSetExpansion(changeSet, target).call().text()));
-        MenuItem compactChangeSetItem = new MenuItem("Compact Change Set…");
+        MenuItem compactChangeSetItem = MenuGlyph.COMPACT.on(new MenuItem("Compact Change Set…"));
         compactChangeSetItem.setOnAction(actionEvent -> openChangeSetRewrite("Change Set Compaction", "-compact",
                 (changeSet, target) -> new ChangeSetCompaction(changeSet, target).call().text()));
-        MenuItem upgradeChangeSetsItem = new MenuItem("Upgrade Change Sets…");
+        MenuItem upgradeChangeSetsItem = MenuGlyph.UPGRADE.on(new MenuItem("Upgrade Change Sets…"));
         upgradeChangeSetsItem.setOnAction(actionEvent -> openChangeSetUpgrade());
-        MenuItem analyzeLuceneItem = new MenuItem("Analyze Lucene Index…");
+        MenuItem analyzeLuceneItem = MenuGlyph.ANALYZE.on(new MenuItem("Analyze Lucene Index…"));
         analyzeLuceneItem.setOnAction(actionEvent -> openLuceneIndexAnalysis());
         toolsMenu.getItems().addAll(withdrawDuplicatesItem, summarizeChangeSetItem, inspectChangeSetItem,
                 verifyChangeSetItem, expandChangeSetItem, compactChangeSetItem, upgradeChangeSetsItem, analyzeLuceneItem);
@@ -408,34 +411,34 @@ public class AppMenu {
             fileMenu.getItems().add(new SeparatorMenuItem());
         }
         if (knowledgeBaseOpen) {
-            MenuItem importDataset = new MenuItem("Import Dataset…");
+            MenuItem importDataset = MenuGlyph.IMPORT.on(new MenuItem("Import Dataset…"));
             importDataset.setOnAction(_ -> openImport(stage));
-            MenuItem exportDataset = new MenuItem("Export Dataset…");
+            MenuItem exportDataset = MenuGlyph.EXPORT.on(new MenuItem("Export Dataset…"));
             exportDataset.setOnAction(_ -> openExport(stage));
             fileMenu.getItems().addAll(importDataset, exportDataset, new SeparatorMenuItem());
         }
 
-        MenuItem closeWindow = new MenuItem("Close Window");
+        MenuItem closeWindow = MenuGlyph.CLOSE.on(new MenuItem("Close Window"));
         closeWindow.setAccelerator(new KeyCodeCombination(KeyCode.W, KeyCombination.SHORTCUT_DOWN));
         // The request the window's close button makes, so the window does what it does then.
         closeWindow.setOnAction(_ -> stage.fireEvent(new WindowEvent(stage, WindowEvent.WINDOW_CLOSE_REQUEST)));
         closeWindow.setDisable(IS_BROWSER || stage == null);
         fileMenu.getItems().addAll(closeWindow, new SeparatorMenuItem());
 
-        MenuItem settings = appCommand(new MenuItem("Settings…"));
+        MenuItem settings = MenuGlyph.SETTINGS.on(appCommand(new MenuItem("Settings…")));
         settings.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN));
         settings.setOnAction(_ -> SettingsDialog.show(stage));
         fileMenu.getItems().add(settings);
         if (knowledgeBaseOpen) {
             // Classic Komet's preferences exist once a Classic Komet window has been opened.
-            MenuItem classicPreferences = new MenuItem("Classic Komet Preferences…");
+            MenuItem classicPreferences = MenuGlyph.PREFERENCES.on(new MenuItem("Classic Komet Preferences…"));
             classicPreferences.setOnAction(_ -> kometPreferencesStage.showPreferences());
             classicPreferences.setDisable(kometPreferencesStage == null);
             fileMenu.setOnShowing(_ -> classicPreferences.setDisable(kometPreferencesStage == null));
             fileMenu.getItems().add(classicPreferences);
         }
 
-        MenuItem quit = appCommand(new MenuItem("Quit"));
+        MenuItem quit = MenuGlyph.QUIT.on(appCommand(new MenuItem("Quit")));
         quit.setAccelerator(new KeyCodeCombination(KeyCode.Q, KeyCombination.SHORTCUT_DOWN));
         quit.setOnAction(_ -> app.quit());
         fileMenu.getItems().addAll(new SeparatorMenuItem(), quit);
@@ -451,14 +454,14 @@ public class AppMenu {
     private Menu createEditMenu(Stage stage) {
         Menu editMenu = new Menu("Edit");
         editMenu.getItems().addAll(
-                textCommand(stage, "Undo", TextInputControl::isUndoable, TextInputControl::undo),
-                textCommand(stage, "Redo", TextInputControl::isRedoable, TextInputControl::redo),
+                textCommand(stage, MenuGlyph.UNDO, "Undo", TextInputControl::isUndoable, TextInputControl::undo),
+                textCommand(stage, MenuGlyph.REDO, "Redo", TextInputControl::isRedoable, TextInputControl::redo),
                 new SeparatorMenuItem(),
-                textCommand(stage, "Cut", text -> text.isEditable() && hasSelection(text), TextInputControl::cut),
-                textCommand(stage, "Copy", AppMenu::hasSelection, TextInputControl::copy),
-                textCommand(stage, "Paste", TextInputControl::isEditable, TextInputControl::paste),
+                textCommand(stage, MenuGlyph.CUT, "Cut", text -> text.isEditable() && hasSelection(text), TextInputControl::cut),
+                textCommand(stage, MenuGlyph.COPY, "Copy", AppMenu::hasSelection, TextInputControl::copy),
+                textCommand(stage, MenuGlyph.PASTE, "Paste", TextInputControl::isEditable, TextInputControl::paste),
                 new SeparatorMenuItem(),
-                textCommand(stage, "Select All", text -> text.getLength() > 0, TextInputControl::selectAll));
+                textCommand(stage, MenuGlyph.SELECT_ALL, "Select All", text -> text.getLength() > 0, TextInputControl::selectAll));
         editMenu.setOnShowing(_ -> {
             Optional<TextInputControl> focused = focusedText(stage);
             editMenu.getItems().forEach(item -> {
@@ -477,9 +480,9 @@ public class AppMenu {
     private record TextCommand(Predicate<TextInputControl> applies, Consumer<TextInputControl> action) {
     }
 
-    private static MenuItem textCommand(Stage stage, String name, Predicate<TextInputControl> applies,
-                                        Consumer<TextInputControl> action) {
-        MenuItem item = new MenuItem(name);
+    private static MenuItem textCommand(Stage stage, MenuGlyph glyph, String name,
+                                        Predicate<TextInputControl> applies, Consumer<TextInputControl> action) {
+        MenuItem item = glyph.on(new MenuItem(name));
         item.getProperties().put(TEXT_COMMAND, new TextCommand(applies, action));
         item.setOnAction(_ -> focusedText(stage).filter(applies).ifPresent(action));
         item.setDisable(true);
@@ -516,13 +519,13 @@ public class AppMenu {
     /** View: the landing page and Classic Komet, then the windows that report on Komet itself. */
     private Menu createViewMenu(Stage stage) {
         Menu viewMenu = new Menu("View");
-        MenuItem landingPage = new MenuItem("Landing Page");
+        MenuItem landingPage = MenuGlyph.LANDING_PAGE.on(new MenuItem("Landing Page"));
         landingPage.setAccelerator(new KeyCodeCombination(KeyCode.L, KeyCombination.SHORTCUT_DOWN));
         landingPage.setOnAction(_ -> app.appPages.launchLandingPage(App.primaryStage, userProperty.get()));
         // The landing page loads afresh when it is opened, so it does not open itself.
         landingPage.setDisable(IS_BROWSER || (stage != null && stage == App.primaryStage));
 
-        MenuItem classicKomet = new MenuItem("Classic Komet");
+        MenuItem classicKomet = MenuGlyph.CLASSIC_KOMET.on(new MenuItem("Classic Komet"));
         // No shortcut: ⌘K is a stamped document's Link, and on macOS the menu bar would take it first.
         classicKomet.setOnAction(_ -> {
             try {
@@ -531,9 +534,9 @@ public class AppMenu {
                 throw new RuntimeException(e);
             }
         });
-        MenuItem warningsAndErrorsItem = new MenuItem("Warnings and Errors");
+        MenuItem warningsAndErrorsItem = MenuGlyph.WARNINGS.on(new MenuItem("Warnings and Errors"));
         warningsAndErrorsItem.setOnAction(_ -> WarningsAndErrorsWindow.show());
-        MenuItem storageItem = new MenuItem("Storage");
+        MenuItem storageItem = MenuGlyph.STORAGE.on(new MenuItem("Storage"));
         storageItem.setOnAction(_ -> StorageWindow.show());
         viewMenu.getItems().addAll(landingPage, classicKomet, new SeparatorMenuItem(),
                 createResourceUsageItem(), warningsAndErrorsItem, storageItem);
@@ -543,11 +546,11 @@ public class AppMenu {
     /** Help: the getting-started page, and About Komet, which on macOS leaves for the app menu. */
     private Menu createHelpMenu() {
         Menu helpMenu = new Menu("Help");
-        MenuItem gettingStarted = new MenuItem("Getting started");
+        MenuItem gettingStarted = MenuGlyph.GETTING_STARTED.on(new MenuItem("Getting started"));
         // Open the IKE getting-started page in the OS default web browser (works on desktop and
         // under JPro). HostServices delegates to the operating system's registered URL handler.
         gettingStarted.setOnAction(event -> app.getHostServices().showDocument(GETTING_STARTED_URL));
-        MenuItem about = appCommand(new MenuItem("About Komet"));
+        MenuItem about = MenuGlyph.ABOUT.on(appCommand(new MenuItem("About Komet")));
         about.setOnAction(_ -> showAboutDialog());
         helpMenu.getItems().addAll(gettingStarted, new SeparatorMenuItem(), about);
         return helpMenu;
@@ -600,7 +603,7 @@ public class AppMenu {
      * @return The menu item for launching the resource usage overlay.
      */
     private MenuItem createResourceUsageItem() {
-        MenuItem resourceUsageItem = new MenuItem("Resource Usage");
+        MenuItem resourceUsageItem = MenuGlyph.RESOURCE_USAGE.on(new MenuItem("Resource Usage"));
         KeyCombination classicKometKeyCombo = new KeyCodeCombination(KeyCode.R, KeyCombination.CONTROL_DOWN);
         resourceUsageItem.setOnAction(actionEvent -> {
             if (overlayStage != null && overlayStage.isShowing()) {

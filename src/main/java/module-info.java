@@ -92,7 +92,9 @@ module dev.ikm.komet.desktop {
     requires dev.ikm.tinkar.importer;
     requires dev.ikm.tinkar.provider.entity;
     requires dev.ikm.tinkar.terms;
+    requires org.kordamp.ikonli.core;
     requires org.kordamp.ikonli.javafx;
+    requires org.kordamp.ikonli.unicons;
     requires jdk.jdwp.agent;
     requires transitive dev.ikm.komet.rules;
     requires jdk.management;

@@ -36,6 +36,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextInputControl;
@@ -258,7 +259,8 @@ public final class UiDriver {
                 yield "fired " + n.getClass().getSimpleName();
             }
             case "menu" -> {
-                // menu <w> <selector> <item>, or menu <w> <selector with spaces> :: <item>
+                // menu <w> <selector> <item>, or menu <w> <selector with spaces> :: <item>; the selector names
+                // a menu button, a node with a context menu, or a menu bar
                 String[] a = rest.contains(" :: ")
                         ? new String[]{rest.split("\\s+", 2)[0], rest.split("\\s+", 2)[1].split(" :: ", 2)[0], rest.split(" :: ", 2)[1]}
                         : rest.split("\\s+", 3);
@@ -861,7 +863,8 @@ public final class UiDriver {
             String root = w.getScene() == null || w.getScene().getRoot() == null ? "-" : w.getScene().getRoot().getClass().getSimpleName();
             sb.append(i).append(": ").append(w.getClass().getSimpleName()).append(" '").append(title).append("' root=").append(root)
                     .append(" showing=").append(w.isShowing()).append(" focused=").append(w.isFocused())
-                    .append(" ").append((int) w.getWidth()).append("x").append((int) w.getHeight()).append('\n');
+                    .append(" ").append((int) w.getWidth()).append("x").append((int) w.getHeight())
+                    .append(" at ").append((int) w.getX()).append(",").append((int) w.getY()).append('\n');
         }
         return sb.toString();
     }
@@ -1008,6 +1011,11 @@ public final class UiDriver {
         List<MenuItem> items = new ArrayList<>();
         if (n instanceof MenuButton mb) {
             items.addAll(mb.getItems());
+        }
+        // A window's menu bar, which on macOS is shown in the screen's menu bar and stays in the scene: its
+        // menus' commands by name, the first of that name (menu 1 .menu-bar Left & Right).
+        if (n instanceof MenuBar bar) {
+            items.addAll(bar.getMenus());
         }
         // The nearest context menu on the node or an ancestor: a label in a list cell reaches its list's menu.
         for (Node at = n; at != null; at = at.getParent()) {

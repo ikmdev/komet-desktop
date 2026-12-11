@@ -12,8 +12,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 /**
  * The application menu on macOS, the one beside the Apple menu that is named after the app: About Komet
@@ -27,7 +31,8 @@ import java.util.List;
  * </pre>
  * The second is for the app menu itself, which only the package-private {@code MacApplication} hands out.
  * JavaFX names its Hide and Quit after the app bundle, so in a run without one (a dev run) they said
- * "Hide java" and "Quit java"; they say Komet now.
+ * "Hide java" and "Quit java"; they say Komet now. Each command of the menu has a glyph beside it, as the
+ * commands of Komet's own menus have ({@link MenuGlyph}).
  *
  * <p>JavaFX makes the app menu with the first window it shows, and keeps it when the window in front
  * changes: it rebuilds only the menus after it. So the items go in once, after the first window is shown,
@@ -177,12 +182,52 @@ final class MacAppMenu {
             // JavaFX names them after the bundle, which is "java" when Komet runs without one (a dev run).
             javaFxQuit.setTitle("Quit Komet");
             javaFxHide.setTitle("Hide Komet");
-            menu.insert(application.createMenuItem("About Komet", new Action(about)), 0);
+            MenuItem komets = application.createMenuItem("About Komet", new Action(about));
+            MenuItem kometsSettings = application.createMenuItem("Settings…", new Action(settings), ',', COMMAND);
+            menu.insert(komets, 0);
             menu.insert(MenuItem.Separator, 1);
-            menu.insert(application.createMenuItem("Settings…", new Action(settings), ',', COMMAND), 2);
+            menu.insert(kometsSettings, 2);
             menu.insert(MenuItem.Separator, 3);
             LOG.info("The macOS app menu holds {}", titles(menu));
+
+            Map<MenuItem, MenuGlyph> glyphs = new LinkedHashMap<>();
+            glyphs.put(komets, MenuGlyph.ABOUT);
+            glyphs.put(kometsSettings, MenuGlyph.SETTINGS);
+            glyphs.put(javaFxHide, MenuGlyph.HIDE);
+            titled(menu, "Hide Others").ifPresent(item -> glyphs.put(item, MenuGlyph.HIDE_OTHERS));
+            titled(menu, "Show All").ifPresent(item -> glyphs.put(item, MenuGlyph.SHOW_ALL));
+            glyphs.put(javaFxQuit, MenuGlyph.QUIT);
+            showGlyphs(glyphs);
+            MenuIcons.whenAppearanceChanges(() -> showGlyphs(glyphs));
             return true;
+        }
+
+        /**
+         * Shows each item's glyph beside it, as Komet's own menus show theirs ({@link MenuIcons}), drawn for
+         * the system's appearance as it is now. The app menu works without them: a failure is logged and
+         * the items stay as they are.
+         */
+        private static void showGlyphs(Map<MenuItem, MenuGlyph> glyphs) {
+            if (!MenuIcons.inMenus()) {
+                return;
+            }
+            try {
+                int scale = MenuIcons.scale();
+                int side = MenuIcons.SIZE * scale;
+                boolean dark = MenuIcons.dark();
+                glyphs.forEach((item, glyph) -> item.setPixels(Application.GetApplication().createPixels(side, side,
+                        IntBuffer.wrap(MenuIcons.pixels(glyph, dark, scale)), scale, scale)));
+            } catch (RuntimeException | LinkageError failure) {
+                LOG.warn("The macOS app menu is shown without pictures", failure);
+            }
+        }
+
+        /** The app menu's item with a title: JavaFX's Hide Others or Show All. */
+        private static Optional<MenuItem> titled(Menu menu, String title) {
+            return menu.getItems().stream()
+                    .filter(item -> item instanceof MenuItem candidate && title.equals(candidate.getTitle()))
+                    .map(MenuItem.class::cast)
+                    .findFirst();
         }
 
         /** The app menu's item with the shortcut ⌘ and {@code key}: JavaFX's Quit (⌘Q) or Hide (⌘H). */
