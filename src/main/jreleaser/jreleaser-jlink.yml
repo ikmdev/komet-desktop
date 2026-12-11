@@ -15,6 +15,9 @@ assemble:
       exported: false
       imageName: kometRuntimeImage
       executable: launchKomet
+      # Our launcher template: JReleaser's, plus running java through a small Komet.app on macOS,
+      # so the menu bar says Komet and the Dock shows its icon (IKE-Network/ike-issues#1457).
+      templateDirectory: ${project.basedir}/src/main/jlink
       mainJar:
         path: ${project.build.directory}/${project.build.finalName}.jar
       jars:
@@ -71,12 +74,20 @@ assemble:
           output: conf
           includes:
             - log4j2.xml
+        # The icon of the launcher's Komet.app on macOS.
+        - input: ${project.basedir}/src/main/resources/icons
+          output: conf
+          includes:
+            - KOMET.icns
 
     komet-profile:
       active: '${jreleaser.jlink.profile.active}'
       exported: false
       imageName: kometProfileRuntimeImage
       executable: profileKomet
+      # Our launcher template: JReleaser's, plus running java through a small Komet.app on macOS,
+      # so the menu bar says Komet and the Dock shows its icon (IKE-Network/ike-issues#1457).
+      templateDirectory: ${project.basedir}/src/main/jlink
       mainJar:
         path: ${project.build.directory}/${project.build.finalName}.jar
       jars:
@@ -135,12 +146,20 @@ assemble:
           output: conf
           includes:
             - log4j2.xml
+        # The icon of the launcher's Komet.app on macOS.
+        - input: ${project.basedir}/src/main/resources/icons
+          output: conf
+          includes:
+            - KOMET.icns
 
     komet-debug:
       active: '${jreleaser.jlink.debug.active}'
       exported: false
       imageName: kometDebugRuntimeImage
       executable: debugKomet
+      # Our launcher template: JReleaser's, plus running java through a small Komet.app on macOS,
+      # so the menu bar says Komet and the Dock shows its icon (IKE-Network/ike-issues#1457).
+      templateDirectory: ${project.basedir}/src/main/jlink
       mainJar:
         path: ${project.build.directory}/${project.build.finalName}.jar
       jars:
@@ -199,3 +218,8 @@ assemble:
           output: conf
           includes:
             - log4j2.xml
+        # The icon of the launcher's Komet.app on macOS.
+        - input: ${project.basedir}/src/main/resources/icons
+          output: conf
+          includes:
+            - KOMET.icns
