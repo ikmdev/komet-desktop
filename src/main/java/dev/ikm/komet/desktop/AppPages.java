@@ -445,7 +445,7 @@ public class AppPages {
         journalStage.setScene(sourceScene);
 
         // The window title follows the journal's live name, so a rename shows at once (ike-issues#1128).
-        // It must be in place before registering with WindowMenuManager, which sorts stages by title.
+        // It must be in place before the window is listed in the Window menu, which sorts windows by title.
         journalStage.titleProperty().bind(JournalNames.get().nameProperty(journalTopic));
 
         app.appMenu.installMenuBar(journalStage, journalController::setMenuBar);
@@ -568,8 +568,8 @@ public class AppPages {
         Stage klEditorWindowStage = new Stage();
         klEditorWindowStage.getIcons().setAll(app.appIcon);
         klEditorWindowStage.setScene(sourceScene);
-        // Set the title before installMenuBar(...) registers the stage with
-        // WindowMenuManager, so this window is labelled correctly in every window's Window menu
+        // Set the title before installMenuBar(...) lists the stage in the Window menu,
+        // so this window is labelled correctly in every window's Window menu
         // (mirrors the journal window's setTitle-then-menu ordering).
         klEditorWindowStage.setTitle("Knowledge Layout Editor");
 

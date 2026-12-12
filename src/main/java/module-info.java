@@ -92,6 +92,8 @@ module dev.ikm.komet.desktop {
     requires dev.ikm.tinkar.importer;
     requires dev.ikm.tinkar.provider.entity;
     requires dev.ikm.tinkar.terms;
+    // The standard menus, their glyphs, the Window menu and the macOS app menu (IKE-Network/ike-desktop).
+    requires network.ike.desktop;
     requires org.kordamp.ikonli.core;
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.unicons;
