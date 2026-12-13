@@ -25,6 +25,8 @@ import dev.ikm.komet.kleditorapp.view.KLEditorMainScreenController;
 import dev.ikm.komet.kview.mvvm.view.changeset.ExportController;
 import dev.ikm.komet.kview.mvvm.view.changeset.ImportController;
 import dev.ikm.komet.kview.mvvm.view.settings.SettingsDialog;
+import dev.ikm.komet.layout.help.KlHelp;
+import dev.ikm.komet.layout.help.KlHelpProvider;
 import dev.ikm.komet.preferences.KometPreferences;
 import dev.ikm.komet.preferences.KometPreferencesImpl;
 import javafx.animation.KeyFrame;
@@ -33,6 +35,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
@@ -64,6 +67,7 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.ServiceConfigurationError;
 import java.util.function.Consumer;
 import java.util.prefs.BackingStoreException;
 
@@ -77,22 +81,27 @@ import static dev.ikm.komet.preferences.JournalWindowPreferences.MAIN_KOMET_WIND
 
 /**
  * Komet's menus. The menus every IKE desktop application has come from ike-desktop ({@link StandardMenus}):
- * File with Close Window, Settings… and Quit, Edit, Window, and Help with Getting started and About, and on
- * macOS the app menu that takes About, Settings… and Quit. This class says what Komet is to that library
- * ({@link DesktopApp}) and adds what is Komet's own: the dataset commands and Classic Komet's preferences in
- * File, and the View, Tools and Exchange menus.
+ * File with Close Window, Settings… and Quit, Edit, Window, and Help with About the IKE Network and About,
+ * and on macOS the app menu that takes About, Settings… and Quit. This class says what Komet is to that
+ * library ({@link DesktopApp}) and adds what is Komet's own: the dataset commands and Classic Komet's
+ * preferences in File, the View, Tools and Exchange menus, and in Help a command for each help book a plugin
+ * provides ({@link HelpWindows}). Komet has no getting-started page of its own, so its Help has no Getting
+ * started: the help books are where a person starts.
  */
 public class AppMenu {
 
     private static final Logger LOG = LoggerFactory.getLogger(AppMenu.class);
 
-    /** IKE's getting-started page, which Help &gt; Getting started opens in the person's browser. */
-    private static final URI GETTING_STARTED = URI.create("https://ike.network");
-
     private final App app;
 
-    /** Komet as the standard menus know it: its name, and what Settings…, Quit, About and Getting started do. */
+    /** Komet as the standard menus know it: its name, and what Settings…, Quit and About do and how it opens a page. */
     private final DesktopApp desktopApp;
+
+    /** The help books' windows, which the Help menu's book commands open. */
+    private final HelpWindows helpWindows = new HelpWindows(this);
+
+    /** The books the Help menu lists, read once: the plugins that provide them are loaded before any menu. */
+    private List<KlHelpProvider> helpBooks;
 
     KometPreferencesStage kometPreferencesStage;
 
@@ -100,18 +109,28 @@ public class AppMenu {
     private Timeline resourceUsageTimeline;
 
     public AppMenu(App app) {
+        // HostServices hands the page to the operating system on a desktop, and to the person's
+        // browser under JPro, where the computer Komet runs on is a server.
+        this(app, page -> app.getHostServices().showDocument(page.toString()));
+    }
+
+    /**
+     * Komet's menus, opening pages a given way.
+     *
+     * @param app  the application
+     * @param open how a page is opened in a browser: the IKE Network's, from Help's About the IKE Network
+     */
+    AppMenu(App app, Consumer<URI> open) {
         this.app = app;
         BuildInfoProperties recorded = new BuildInfoProperties();
-        this.desktopApp = DesktopApp.of("Komet", new BuildInfo(recorded.version(), recorded.builtAt()), GETTING_STARTED)
+        this.desktopApp = DesktopApp.of("Komet", new BuildInfo(recorded.version(), recorded.builtAt()))
                 // One Settings… for the application, in every File menu and in the macOS app menu: it opens
                 // on the window in front.
                 .withSettings(() -> SettingsDialog.show(frontWindow(App.primaryStage)))
                 .withQuit(() -> app.quit())
                 // Komet keeps its own About box.
                 .withAbout(this::showAboutDialog)
-                // HostServices hands the page to the operating system on a desktop, and to the person's
-                // browser under JPro, where the computer Komet runs on is a server.
-                .withOpen(page -> app.getHostServices().showDocument(page.toString()))
+                .withOpen(open)
                 .runningInBrowser(IS_BROWSER);
     }
 
@@ -200,7 +219,65 @@ public class AppMenu {
             // No text to edit yet, and no View or Tools without a knowledge base.
             menuBar.withoutEdit().menus(List.of(createExchangeMenu(stage)));
         }
-        return menuBar.fileItems(fileItems);
+        return menuBar.fileItems(fileItems).helpItems(helpItems());
+    }
+
+    /**
+     * Shows a topic of a help book in the book's help window, as {@link dev.ikm.komet.layout.help.KlHelp.Presenter}
+     * asks: Komet gives this to {@link KlHelp#presenter(KlHelp.Presenter)} as it starts. Call on the JavaFX thread.
+     *
+     * @param book    the book
+     * @param topicId the topic, which the book has
+     */
+    void showHelp(KlHelpProvider book, String topicId) {
+        helpWindows.show(book, topicId);
+    }
+
+    /**
+     * Komet's own help, first in Help, before the library's About the IKE Network: a command for each help
+     * book a plugin provides, by title, which opens the book in a window of its own. A book with no topics
+     * has no command, since there is nothing to open it at.
+     *
+     * @return the commands
+     */
+    private List<MenuItem> helpItems() {
+        List<MenuItem> items = new ArrayList<>();
+        for (KlHelpProvider book : helpBooks()) {
+            MenuItem bookItem = KometGlyph.HELP_BOOK.on(new MenuItem(book.title()));
+            bookItem.setOnAction(_ -> helpWindows.show(book));
+            items.add(bookItem);
+        }
+        return items;
+    }
+
+    /**
+     * The books the Help menu lists. Help comes from plugins, and a plugin whose help cannot be read must
+     * not cost a window its menu bar: the menu then lists the books that could be.
+     */
+    private List<KlHelpProvider> helpBooks() {
+        if (helpBooks == null) {
+            List<KlHelpProvider> books = new ArrayList<>();
+            try {
+                for (KlHelpProvider book : KlHelp.books()) {
+                    if (!book.contents().isEmpty()) {
+                        books.add(book);
+                    }
+                }
+            } catch (RuntimeException | ServiceConfigurationError e) {
+                LOG.warn("The Help menu lists {} of the help books; the rest could not be read", books.size(), e);
+            }
+            helpBooks = List.copyOf(books);
+        }
+        return helpBooks;
+    }
+
+    /**
+     * The application's icon for a window's title bar, where the application has started.
+     *
+     * @return the icon, or empty before the application has one
+     */
+    Optional<Image> windowIcon() {
+        return app == null ? Optional.empty() : Optional.ofNullable(app.appIcon);
     }
 
     /**

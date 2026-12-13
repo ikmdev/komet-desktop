@@ -28,6 +28,7 @@ import network.ike.desktop.Glyph;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -60,6 +61,14 @@ class MenuBarTest {
     private static final List<String> MENUS = List.of("File", "Edit", "View", "Tools", "Exchange", "Window", "Help");
 
     private static final List<String> EXCHANGE_COMMANDS = List.of("Info", "Pull", "Sync");
+
+    /**
+     * Help's commands: a command for each help book, About the IKE Network, and About; no Getting started,
+     * since Komet has no getting-started page. The one book is the tests' own ({@link DesktopTestHelpBook});
+     * the plugins that have Komet's books are not on this module's class path.
+     */
+    private static final List<String> HELP_COMMANDS = List.of(DesktopTestHelpBook.TITLE,
+            "About the IKE Network", "About Komet");
 
     @BeforeAll
     static void startToolkit() throws InterruptedException {
@@ -105,7 +114,7 @@ class MenuBarTest {
         // A window's own commands come first in File, before the ones every window has.
         assertEquals("Save Layout", commands(layoutEditor, "File").getFirst());
         assertEquals(commands(journal, "File"), commands(layoutEditor, "File").subList(1, commands(layoutEditor, "File").size()));
-        assertEquals(List.of("Getting started", "About Komet"), commands(journal, "Help"));
+        assertEquals(HELP_COMMANDS, commands(journal, "Help"));
     }
 
     @Test
@@ -137,7 +146,37 @@ class MenuBarTest {
         // File and About is in Help.
         assertEquals(List.of("Close Window", "Settings…", "Quit"), commands(page, "File"));
         assertEquals(EXCHANGE_COMMANDS, commands(page, "Exchange"));
-        assertEquals(List.of("Getting started", "About Komet"), commands(page, "Help"));
+        assertEquals(HELP_COMMANDS, commands(page, "Help"));
+    }
+
+    @Test
+    void helpListsTheHelpBooksAndSetsTheNetworkAndAboutApart() {
+        Window journal = onFx(Window::new);
+        onFx(() -> {
+            new AppMenu(null).installMenuBar(journal.stage, journal.root::setTop);
+            return null;
+        });
+        // A command for each book a plugin provides, by title: here the one book these tests provide.
+        assertEquals(List.of(DesktopTestHelpBook.TITLE, "—", "About the IKE Network", "—", "About Komet"),
+                withSeparators(journal, "Help"));
+    }
+
+    @Test
+    void aboutTheIkeNetworkOpensTheNetworksSite() {
+        List<URI> opened = new ArrayList<>();
+        Window journal = onFx(Window::new);
+        onFx(() -> {
+            new AppMenu(null, opened::add).installMenuBar(journal.stage, journal.root::setTop);
+            return null;
+        });
+        Menu help = menu(journal, "Help");
+        onFx(() -> {
+            help.getItems().stream()
+                    .filter(item -> "About the IKE Network".equals(item.getText()))
+                    .findFirst().orElseThrow().fire();
+            return null;
+        });
+        assertEquals(List.of(URI.create("https://ike.network")), opened);
     }
 
     @Test

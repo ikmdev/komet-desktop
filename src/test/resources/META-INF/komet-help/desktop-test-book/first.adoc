@@ -1,0 +1,4 @@
+= The first topic
+
+The topic a help window opens at.
+See xref:second.adoc[the second topic].

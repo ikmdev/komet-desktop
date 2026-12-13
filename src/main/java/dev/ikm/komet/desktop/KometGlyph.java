@@ -49,7 +49,10 @@ enum KometGlyph implements Glyph {
     // Exchange
     INFO(UniconsLine.INFO_CIRCLE),
     PULL(UniconsLine.ARROW_CIRCLE_DOWN),
-    SYNC(UniconsLine.SYNC);
+    SYNC(UniconsLine.SYNC),
+
+    // Help
+    HELP_BOOK(UniconsLine.BOOK_OPEN);
 
     /** The icon as the library draws one, in the size and colour of the standard glyphs. */
     private final Glyph drawn;

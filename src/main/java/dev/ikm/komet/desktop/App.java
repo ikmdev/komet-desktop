@@ -519,6 +519,8 @@ public class App extends Application {
         appGithub = new AppGithub(this);
         appClassicKomet = new AppClassicKomet(this);
         appMenu = new AppMenu(this);
+        // A plugin opens a help topic, as the Komet Assistant does, in the help windows the Help menu opens.
+        dev.ikm.komet.layout.help.KlHelp.presenter(appMenu::showHelp);
         appPages = new AppPages(this);
 
         // --kb, --user, --password-file and --no-restore, or their -Dkomet.* fallbacks (ike-issues#1139, #1151).
