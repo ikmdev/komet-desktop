@@ -1,1 +1,3 @@
-dev.ikm.komet.desktop.DesktopTestHelpBook
+# The unit tests run on the class path, where module-info's provides is not read; Komet itself finds
+# Using Komet through module-info.
+dev.ikm.komet.desktop.UsingKomet

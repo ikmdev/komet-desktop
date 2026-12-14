@@ -64,10 +64,10 @@ class MenuBarTest {
 
     /**
      * Help's commands: a command for each help book, About the IKE Network, and About; no Getting started,
-     * since Komet has no getting-started page. The one book is the tests' own ({@link DesktopTestHelpBook});
-     * the plugins that have Komet's books are not on this module's class path.
+     * since Komet has no getting-started page. The one book is {@link UsingKomet}, the user guide's
+     * book this module provides.
      */
-    private static final List<String> HELP_COMMANDS = List.of(DesktopTestHelpBook.TITLE,
+    private static final List<String> HELP_COMMANDS = List.of(UsingKomet.TITLE,
             "About the IKE Network", "About Komet");
 
     @BeforeAll
@@ -156,8 +156,8 @@ class MenuBarTest {
             new AppMenu(null).installMenuBar(journal.stage, journal.root::setTop);
             return null;
         });
-        // A command for each book a plugin provides, by title: here the one book these tests provide.
-        assertEquals(List.of(DesktopTestHelpBook.TITLE, "—", "About the IKE Network", "—", "About Komet"),
+        // A command for each help book, by title: here Using Komet, which this module provides.
+        assertEquals(List.of(UsingKomet.TITLE, "—", "About the IKE Network", "—", "About Komet"),
                 withSeparators(journal, "Help"));
     }
 

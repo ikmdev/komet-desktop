@@ -84,9 +84,9 @@ import static dev.ikm.komet.preferences.JournalWindowPreferences.MAIN_KOMET_WIND
  * File with Close Window, Settings… and Quit, Edit, Window, and Help with About the IKE Network and About,
  * and on macOS the app menu that takes About, Settings… and Quit. This class says what Komet is to that
  * library ({@link DesktopApp}) and adds what is Komet's own: the dataset commands and Classic Komet's
- * preferences in File, the View, Tools and Exchange menus, and in Help a command for each help book a plugin
- * provides ({@link HelpWindows}). Komet has no getting-started page of its own, so its Help has no Getting
- * started: the help books are where a person starts.
+ * preferences in File, the View, Tools and Exchange menus, and in Help a command for each help book Komet has
+ * ({@link HelpWindows}): {@link UsingKomet}, the user guide's book, and any a plugin provides. Komet has no
+ * getting-started page of its own, so its Help has no Getting started: the help books are where a person starts.
  */
 public class AppMenu {
 

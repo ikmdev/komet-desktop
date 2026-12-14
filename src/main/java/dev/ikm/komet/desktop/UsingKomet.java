@@ -15,20 +15,25 @@
  */
 package dev.ikm.komet.desktop;
 
+import dev.ikm.komet.layout.help.KlHelp;
 import dev.ikm.komet.layout.help.KlResourceHelpProvider;
 
 /**
- * A help book for the tests of the Help menu, in {@code src/test/resources/META-INF/komet-help/desktop-test-book},
- * provided as a service the way a plugin provides its help. The plugins that have Komet's own books are not
- * on this module's test class path, so without it the Help menu would list none.
+ * <em>Using Komet</em>, the book of the IKE user guide that the Help menu lists and that every card's help
+ * opens. Its topics are written in the user guide (IKE-Network/ike-user-guide), never here: the build unpacks
+ * the released book, {@code network.ike.guides:using-komet} with the {@code komet-help} classifier, into this
+ * module's own classes under {@code META-INF/komet-help/using-komet/}, where this book reads them.
+ * <p>
+ * Unpacked rather than a dependency: a jar with no classes would be an automatic module, which jlink refuses,
+ * and Komet's runtime is linked.
  */
-public final class DesktopTestHelpBook extends KlResourceHelpProvider {
+public final class UsingKomet extends KlResourceHelpProvider {
 
     /** The book's title, which its Help command and its window carry. */
-    public static final String TITLE = "Desktop test book";
+    public static final String TITLE = "Using Komet";
 
     /** Creates the book; called by the service loader. */
-    public DesktopTestHelpBook() {
-        super("desktop-test-book", TITLE);
+    public UsingKomet() {
+        super(KlHelp.USING_KOMET, TITLE);
     }
 }

@@ -119,6 +119,9 @@ module dev.ikm.komet.desktop {
             with dev.ikm.komet.desktop.alerts.WarningsAndErrorsTrayProvider;
     provides dev.ikm.tinkar.common.service.ServiceLifecycle
             with dev.ikm.komet.desktop.MigrationRelaunchLifecycle;
+    // Using Komet, the user guide's book the Help menu lists and every card's help opens.
+    provides dev.ikm.komet.layout.help.KlHelpProvider
+            with dev.ikm.komet.desktop.UsingKomet;
 
     uses DataServiceController;
     uses DefaultDescriptionForNidService;

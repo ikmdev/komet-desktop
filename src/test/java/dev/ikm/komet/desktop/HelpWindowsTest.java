@@ -15,6 +15,7 @@
  */
 package dev.ikm.komet.desktop;
 
+import dev.ikm.komet.layout.help.KlResourceHelpProvider;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Menu;
@@ -42,14 +43,22 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The windows the Help menu opens its help books in, in a headless toolkit. The book is the tests' own
- * ({@link DesktopTestHelpBook}), found as a service the way a plugin's is. No plugin with a help viewer is on
- * this module's class path, so the window shows the book in the viewer Komet falls back to, which shows a
- * topic's source as text: enough to tell which topic the window is at.
+ * The windows the Help menu opens its help books in, in a headless toolkit. The book is {@link UsingKomet},
+ * found as a service, its topics the released user guide's as the build unpacks them. No plugin with a help
+ * viewer is on this module's class path, so the window shows the book in the viewer Komet falls back to, which
+ * shows a topic's source as text: enough to tell which topic the window is at.
  */
 class HelpWindowsTest {
 
-    private static final String TITLE = "Help — " + DesktopTestHelpBook.TITLE;
+    private static final String TITLE = "Help — " + UsingKomet.TITLE;
+
+    private static final UsingKomet BOOK = new UsingKomet();
+
+    /** The book's first topic, where its window opens. */
+    private static final String FIRST = BOOK.contents().getFirst().topicId();
+
+    /** The topic after it. */
+    private static final String SECOND = BOOK.contents().get(1).topicId();
 
     @BeforeAll
     static void startToolkit() throws InterruptedException {
@@ -80,7 +89,7 @@ class HelpWindowsTest {
         Menu help = helpMenuOfANewWindow();
         assertEquals(List.of(), onFx(HelpWindowsTest::helpWindows), "no help window before the command");
 
-        fire(help, DesktopTestHelpBook.TITLE);
+        fire(help, UsingKomet.TITLE);
 
         List<Stage> windows = onFx(HelpWindowsTest::helpWindows);
         assertEquals(1, windows.size());
@@ -89,14 +98,14 @@ class HelpWindowsTest {
         BorderPane root = assertInstanceOf(BorderPane.class, onFx(() -> window.getScene().getRoot()));
         TextArea topic = assertInstanceOf(TextArea.class, onFx(root::getCenter));
         String shown = onFx(topic::getText);
-        assertTrue(shown.startsWith("= The first topic"), shown);
+        assertEquals(titleOf(FIRST), titleShownIn(window), shown);
         assertFalse(onFx(topic::isEditable));
     }
 
     @Test
     void aHelpWindowHasTheMenuBarEveryWindowHasAndIsListedInTheWindowMenu() {
         Menu help = helpMenuOfANewWindow();
-        fire(help, DesktopTestHelpBook.TITLE);
+        fire(help, UsingKomet.TITLE);
 
         Stage window = onFx(HelpWindowsTest::helpWindows).getFirst();
         MenuBar menuBar = assertInstanceOf(MenuBar.class,
@@ -108,7 +117,7 @@ class HelpWindowsTest {
         // Help is in reach from the help window too, as every window has it: the book's command, the IKE
         // Network's site and About, and no Getting started.
         Menu helpOfTheHelpWindow = onFx(() -> menuBar.getMenus().getLast());
-        assertEquals(List.of(DesktopTestHelpBook.TITLE, "About the IKE Network", "About Komet"),
+        assertEquals(List.of(UsingKomet.TITLE, "About the IKE Network", "About Komet"),
                 onFx(() -> helpOfTheHelpWindow.getItems().stream()
                         .filter(item -> !(item instanceof SeparatorMenuItem))
                         .map(MenuItem::getText)
@@ -121,10 +130,10 @@ class HelpWindowsTest {
     @Test
     void choosingTheBookAgainKeepsItsOneWindow() {
         Menu help = helpMenuOfANewWindow();
-        fire(help, DesktopTestHelpBook.TITLE);
+        fire(help, UsingKomet.TITLE);
         Stage first = onFx(HelpWindowsTest::helpWindows).getFirst();
 
-        fire(help, DesktopTestHelpBook.TITLE);
+        fire(help, UsingKomet.TITLE);
 
         List<Stage> windows = onFx(HelpWindowsTest::helpWindows);
         assertEquals(1, windows.size());
@@ -135,7 +144,7 @@ class HelpWindowsTest {
     @Test
     void aBookWhoseWindowWasClosedOpensAgain() {
         Menu help = helpMenuOfANewWindow();
-        fire(help, DesktopTestHelpBook.TITLE);
+        fire(help, UsingKomet.TITLE);
         Stage first = onFx(HelpWindowsTest::helpWindows).getFirst();
         onFx(() -> {
             first.hide();
@@ -143,7 +152,7 @@ class HelpWindowsTest {
         });
         assertEquals(List.of(), onFx(HelpWindowsTest::helpWindows));
 
-        fire(help, DesktopTestHelpBook.TITLE);
+        fire(help, UsingKomet.TITLE);
 
         List<Stage> windows = onFx(HelpWindowsTest::helpWindows);
         assertEquals(1, windows.size());
@@ -154,22 +163,31 @@ class HelpWindowsTest {
     @Test
     void aTopicAskedForOpensItsBooksWindowAtItOrTurnsTheOpenWindowToIt() {
         AppMenu menu = onFx(() -> new AppMenu(null));
-        DesktopTestHelpBook book = new DesktopTestHelpBook();
         onFx(() -> {
-            menu.showHelp(book, "second");
+            menu.showHelp(BOOK, SECOND);
             return null;
         });
         List<Stage> windows = onFx(HelpWindowsTest::helpWindows);
         assertEquals(1, windows.size());
         Stage window = windows.getFirst();
-        assertTrue(shownIn(window).startsWith("= The second topic"), shownIn(window));
+        assertEquals(titleOf(SECOND), titleShownIn(window), shownIn(window));
 
         onFx(() -> {
-            menu.showHelp(book, "first");
+            menu.showHelp(BOOK, FIRST);
             return null;
         });
         assertEquals(List.of(window), onFx(HelpWindowsTest::helpWindows), "the book keeps its one window");
-        assertTrue(shownIn(window).startsWith("= The first topic"), shownIn(window));
+        assertEquals(titleOf(FIRST), titleShownIn(window), shownIn(window));
+    }
+
+    /** A topic's title, as its source gives it. */
+    private static String titleOf(String topicId) {
+        return BOOK.source(topicId).flatMap(KlResourceHelpProvider::documentTitle).orElseThrow();
+    }
+
+    /** The title of the topic a help window shows. */
+    private static String titleShownIn(Stage window) {
+        return KlResourceHelpProvider.documentTitle(shownIn(window)).orElse("");
     }
 
     /** The topic a help window shows, as the source viewer of a Komet with no viewer service shows it. */

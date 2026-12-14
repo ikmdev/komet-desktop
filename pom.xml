@@ -56,6 +56,9 @@
         <!-- ike-bindings (ike-issues#844): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own ike-starter-set.version. -->
         <ike-starter-set.version>1-SNAPSHOT</ike-starter-set.version>
+        <!-- Using Komet, the Help menu's book, from the IKE user guide, where every help topic is
+             written (IKE-Network/ike-user-guide; IKE-Network/ike-issues#1472). -->
+        <ike-user-guide.version>1</ike-user-guide.version>
         <!-- complex-clause-plugin (ike-issues#628) is staged into the runtime plugins/ layer the
              same way as komet-claude-plugin; it loads via the plugin layer, not as a compile
              dependency. All its runtime deps are in the boot image. -->
@@ -991,6 +994,31 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
                 <executions>
+                    <!-- Using Komet, unpacked into this module's own classes, where the UsingKomet book
+                         reads it at META-INF/komet-help/using-komet/. Unpacked rather than a dependency:
+                         a jar with no classes would be an automatic module, which jlink refuses, and
+                         Komet's runtime is linked. Its list overrides the plugin-level one, which would
+                         otherwise be merged into it and unpack those jars here too. -->
+                    <execution>
+                        <id>unpack-using-komet</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>unpack</goal>
+                        </goals>
+                        <configuration>
+                            <artifactItems combine.self="override">
+                                <artifactItem>
+                                    <groupId>network.ike.guides</groupId>
+                                    <artifactId>using-komet</artifactId>
+                                    <version>${ike-user-guide.version}</version>
+                                    <classifier>komet-help</classifier>
+                                    <type>jar</type>
+                                    <includes>META-INF/komet-help/**</includes>
+                                    <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
                     <!-- The starter set is a test fixture: the change sets a knowledge base loads
                          when it opens are loaded into it. Copied only when the installed one is
                          newer. Every field of the artifactItem is given, since the plugin-level
