@@ -21,6 +21,8 @@ import dev.ikm.komet.layout.help.KlResourceHelpProvider;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,5 +53,21 @@ class UsingKometTest {
                     entry.topicId() + " is listed by its title");
             assertTrue(KlResourceHelpProvider.documentSummary(source).isPresent(), entry.topicId() + " says what it covers");
         }
+    }
+
+    @Test
+    void everyPictureATopicShowsIsInTheBook() {
+        Pattern image = Pattern.compile("(?m)^image::([^\\[]+)\\[");
+        int pictures = 0;
+        for (KlHelpProvider.Entry entry : book.contents()) {
+            Matcher figure = image.matcher(book.source(entry.topicId()).orElse(""));
+            while (figure.find()) {
+                pictures++;
+                String path = figure.group(1);
+                assertTrue(path.startsWith("images/"), entry.topicId() + " names " + path + " within the book");
+                assertTrue(book.resource(path).isPresent(), entry.topicId() + " shows " + path + ", which the book has");
+            }
+        }
+        assertTrue(pictures > 0, "Using Komet shows pictures");
     }
 }
