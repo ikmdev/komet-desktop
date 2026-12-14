@@ -68,7 +68,7 @@ class MenuBarTest {
      * book this module provides.
      */
     private static final List<String> HELP_COMMANDS = List.of(UsingKomet.TITLE,
-            "About the IKE Network", "About Komet");
+            "Report a Problem…", "Reported Problems", "About the IKE Network", "About Komet");
 
     @BeforeAll
     static void startToolkit() throws InterruptedException {
@@ -157,7 +157,8 @@ class MenuBarTest {
             return null;
         });
         // A command for each help book, by title: here Using Komet, which this module provides.
-        assertEquals(List.of(UsingKomet.TITLE, "—", "About the IKE Network", "—", "About Komet"),
+        assertEquals(List.of(UsingKomet.TITLE, "—", "Report a Problem…", "Reported Problems", "—",
+                "About the IKE Network", "—", "About Komet"),
                 withSeparators(journal, "Help"));
     }
 

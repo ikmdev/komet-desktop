@@ -357,7 +357,7 @@ public class App extends Application {
      * of the plugin service loader. Useful for debugging or restricted-environment
      * launches.
      */
-    private static final String PLUGINS_DISABLED_PROPERTY = "ike.plugins.disabled";
+    static final String PLUGINS_DISABLED_PROPERTY = "ike.plugins.disabled";
 
     /**
      * Resolves a runtime-image sibling directory by probing, in order:
@@ -375,7 +375,7 @@ public class App extends Application {
      * @param name the directory name to find (e.g. {@code plugins})
      * @return the first matching directory that exists, or {@code null} if none found
      */
-    private static Path resolveRuntimeDirectory(String name) {
+    static Path resolveRuntimeDirectory(String name) {
         List<Path> candidates = new ArrayList<>();
         candidates.add(Path.of(name));
         candidates.add(Path.of("..", name));
@@ -432,6 +432,8 @@ public class App extends Application {
     @Override
     public void init() throws Exception {
         initLog4J2FromConf();
+        // From here on, this run's warnings and errors are kept for Help > Report a Problem…, which offers them.
+        RecentWarnings.install();
 
         LOG.info("Starting Komet");
         logStartupInfo();

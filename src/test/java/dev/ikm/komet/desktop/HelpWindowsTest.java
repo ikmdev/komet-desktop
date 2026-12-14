@@ -114,10 +114,11 @@ class HelpWindowsTest {
         onFx(() -> null);
         assertEquals(List.of("File", "Edit", "View", "Tools", "Exchange", "Window", "Help"),
                 onFx(() -> menuBar.getMenus().stream().map(Menu::getText).toList()));
-        // Help is in reach from the help window too, as every window has it: the book's command, the IKE
-        // Network's site and About, and no Getting started.
+        // Help is in reach from the help window too, as every window has it: the book's command, Report a
+        // Problem… and Reported Problems, the IKE Network's site and About, and no Getting started.
         Menu helpOfTheHelpWindow = onFx(() -> menuBar.getMenus().getLast());
-        assertEquals(List.of(UsingKomet.TITLE, "About the IKE Network", "About Komet"),
+        assertEquals(List.of(UsingKomet.TITLE, "Report a Problem…", "Reported Problems", "About the IKE Network",
+                        "About Komet"),
                 onFx(() -> helpOfTheHelpWindow.getItems().stream()
                         .filter(item -> !(item instanceof SeparatorMenuItem))
                         .map(MenuItem::getText)
