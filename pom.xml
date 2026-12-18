@@ -44,7 +44,7 @@
         <komet-claude-plugin.version>7-SNAPSHOT</komet-claude-plugin.version>
         <!-- stamp-adoc-core (ike-issues#468): staged into plugins/ beside komet-claude-plugin;
              keep in step with the plugin's own stamp-adoc-core.version. -->
-        <stamp-adoc-core.version>1.4.0-SNAPSHOT</stamp-adoc-core.version>
+        <stamp-adoc-core.version>1.4.0</stamp-adoc-core.version>
         <!-- semantic-linebreak-core and semantic-linebreak-asciidoctor (IKE-Network/ike-issues#1439): the IKE
              dialect reader stamp-adoc-core requires, the one engine of semantic line breaks and Asciidoctor as its
              authority, staged beside it with ike-docs' two AsciidoctorJ 4 modules of the same version; keep in step
