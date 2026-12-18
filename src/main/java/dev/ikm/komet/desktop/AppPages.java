@@ -276,12 +276,25 @@ public class AppPages {
      * knowledge base cannot be resolved, or is open in another process, the reason is shown and
      * the caller opens the picker instead.
      *
+     * <p>{@code --grpc} names a tinkar-service instead, opened the same way through
+     * komet-grpc-plugin's datastore ({@link #openLaunchService}; IKE-Network/ike-issues#1488).
+     * Naming both is refused, and the picker opens.
+     *
      * @param stage the primary stage
-     * @return true if the knowledge base is loading
+     * @return true if the knowledge base or service is loading
      */
     boolean openLaunchKnowledgeBase(Stage stage) {
         Optional<String> knowledgeBase = LaunchOptions.current().get(LaunchOptions.Option.KB);
-        if (knowledgeBase.isEmpty()) {
+        Optional<String> grpcService = LaunchOptions.current().get(LaunchOptions.Option.GRPC);
+        if (knowledgeBase.isEmpty() && grpcService.isEmpty()) {
+            return false;
+        }
+        if (knowledgeBase.isPresent() && grpcService.isPresent()) {
+            String message = "--" + LaunchOptions.Option.KB.argumentName() + "=" + knowledgeBase.get() + " and --"
+                    + LaunchOptions.Option.GRPC.argumentName() + "=" + grpcService.get()
+                    + " each name a datastore, and Komet opens one.";
+            LOG.error(message);
+            showLaunchProblem("Two datastores were named", message);
             return false;
         }
         ServiceLifecycleManager lifecycleManager = ServiceLifecycleManager.get();
@@ -291,6 +304,9 @@ public class AppPages {
         List<DataServiceController<?>> controllers = new ArrayList<>();
         lifecycleManager.getServicesForGroup(ServiceExclusionGroup.DATA_PROVIDER)
                 .forEach(service -> controllers.add((DataServiceController<?>) service));
+        if (grpcService.isPresent()) {
+            return openLaunchService(stage, grpcService.get(), controllers);
+        }
 
         Path home = Path.of(System.getProperty("user.home"));
         KnowledgeBaseResolver.Resolution resolution = KnowledgeBaseResolver.resolve(knowledgeBase.get(),
@@ -316,6 +332,47 @@ public class AppPages {
                 LOG.info("Opening {} with {} (--{})", found.option().uri(), found.controllerName(),
                         LaunchOptions.Option.KB.argumentName());
                 SelectDataSourceController.prepareDataSource(controller, found.option());
+                app.rootPane.getChildren().setAll(SelectDataSourceController.loadingProgressView());
+                stage.setTitle("KOMET Startup");
+                app.appMenu.installMenuBar(app.rootPane);
+                App.state.set(AppState.SELECTED_DATA_SOURCE);
+                return true;
+            }
+        }
+    }
+
+    /**
+     * Opens the tinkar-service a {@code --grpc} launch option names, with no picker
+     * (IKE-Network/ike-issues#1488): points komet-grpc-plugin at it through the properties it reads
+     * before its Service URL, then readies its datastore the way the picker's OK does.
+     *
+     * @param stage       the primary stage
+     * @param value       the {@code --grpc} value
+     * @param controllers the discovered data-provider controllers
+     * @return true if the service is loading
+     */
+    private boolean openLaunchService(Stage stage, String value, List<DataServiceController<?>> controllers) {
+        String argument = LaunchOptions.Option.GRPC.argumentName();
+        switch (GrpcLaunchTarget.resolve(value)) {
+            case GrpcLaunchTarget.Unresolved unresolved -> {
+                LOG.error(unresolved.message());
+                showLaunchProblem("Cannot connect to the gRPC service", unresolved.message());
+                return false;
+            }
+            case GrpcLaunchTarget.Target target -> {
+                Optional<DataServiceController<?>> controller = controllers.stream()
+                        .filter(candidate -> candidate.controllerName().equals(GrpcLaunchTarget.CONTROLLER_NAME))
+                        .findFirst();
+                if (controller.isEmpty()) {
+                    String message = "--" + argument + "=" + value + ": this Komet has no \""
+                            + GrpcLaunchTarget.CONTROLLER_NAME + "\" datastore (komet-grpc-plugin).";
+                    LOG.error(message);
+                    showLaunchProblem("Cannot connect to the gRPC service", message);
+                    return false;
+                }
+                target.systemProperties().forEach(System::setProperty);
+                LOG.info("Opening the gRPC service at {} (--{})", target.text(), argument);
+                SelectDataSourceController.prepareDataSource(controller.get(), null);
                 app.rootPane.getChildren().setAll(SelectDataSourceController.loadingProgressView());
                 stage.setTitle("KOMET Startup");
                 app.appMenu.installMenuBar(app.rootPane);

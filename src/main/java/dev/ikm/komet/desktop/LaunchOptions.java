@@ -77,6 +77,12 @@ public final class LaunchOptions {
     public enum Option {
         /** The knowledge base to open, skipping the picker. */
         KB("kb", "komet.kb"),
+        /**
+         * The tinkar-service to open over gRPC, skipping the picker: {@code <host>[:<port>]}, with an
+         * optional {@code grpc://} or {@code grpcs://} scheme ({@link GrpcLaunchTarget};
+         * IKE-Network/ike-issues#1488).
+         */
+        GRPC("grpc", "komet.grpc"),
         /** The author to log in as, skipping the author screen when the password checks. */
         USER("user", "komet.user"),
         /** A file whose first line is the {@link #USER} password. */
