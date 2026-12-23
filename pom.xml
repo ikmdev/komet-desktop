@@ -57,7 +57,7 @@
         <ike-starter-set.version>1-SNAPSHOT</ike-starter-set.version>
         <!-- Using Komet, the Help menu's book, from the IKE user guide, where every help topic is
              written (IKE-Network/ike-user-guide; IKE-Network/ike-issues#1472). -->
-        <ike-user-guide.version>3</ike-user-guide.version>
+        <ike-user-guide.version>4</ike-user-guide.version>
         <!-- complex-clause-plugin (ike-issues#628) is staged into the runtime plugins/ layer the
              same way as komet-claude-plugin; it loads via the plugin layer, not as a compile
              dependency. All its runtime deps are in the boot image. -->
