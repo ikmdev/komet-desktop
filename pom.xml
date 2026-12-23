@@ -53,8 +53,7 @@
         <!-- source-coloring-core (IKE-Network/ike-issues#1442): the tokenizers komet-stamped-document-plugin
              colours its Source view with, staged beside it; keep in step with the plugin's own version of it. -->
         <source-coloring-core.version>152</source-coloring-core.version>
-        <!-- ike-bindings (ike-issues#844): staged into plugins/ beside komet-claude-plugin;
-             keep in step with the plugin's own ike-starter-set.version. -->
+        <!-- The IKE starter set: the data the tests load. Nothing the application ships reads it. -->
         <ike-starter-set.version>1-SNAPSHOT</ike-starter-set.version>
         <!-- Using Komet, the Help menu's book, from the IKE user guide, where every help topic is
              written (IKE-Network/ike-user-guide; IKE-Network/ike-issues#1472). -->
@@ -661,15 +660,6 @@
                                 <groupId>network.ike.docs</groupId>
                                 <artifactId>source-coloring-core</artifactId>
                                 <version>${source-coloring-core.version}</version>
-                            </artifactItem>
-                            <!-- ike-bindings (ike-issues#844): the IKE starter set's generated
-                                 bindings komet-claude-plugin names its document, journal and
-                                 annotation vocabulary through; its only requirement,
-                                 dev.ikm.tinkar.terms, is in the boot image. -->
-                            <artifactItem>
-                                <groupId>network.ike.foundation</groupId>
-                                <artifactId>ike-bindings</artifactId>
-                                <version>${ike-starter-set.version}</version>
                             </artifactItem>
                             <!-- complex-clause-plugin (#628): only the plugin jar is staged; its
                                  runtime deps (komet layout/framework, tinkar) are in the boot
