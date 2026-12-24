@@ -510,6 +510,19 @@ public final class UiDriver {
                 });
                 yield "opening " + file;
             }
+            case "doc-command" -> {
+                // doc-command <id> [answer]: a command that another plugin adds to the Documents tray or to the card's
+                // More menu, by the id of its menu item, run on the most recent IKE Document card with the answer to
+                // what it would ask (an identifier, a file or a folder), so that no dialog and no file chooser shows
+                Object card = documentCard();
+                if (card == null) {
+                    yield "ERROR no IKE Document card realized";
+                }
+                String[] a = rest.trim().split("\\s+", 2);
+                Method run = card.getClass().getMethod("runCommand", String.class, String.class);
+                Object found = fx(() -> run.invoke(card, a[0], a.length > 1 ? a[1] : ""));
+                yield Boolean.TRUE.equals(found) ? "running " + a[0] : "ERROR no plugin provides a document command " + a[0];
+            }
             case "doc-run" -> {
                 // doc-run <state|pause|resume|stop>: the run of the most recent card's materialization, as its strip's
                 // Pause, Resume and Stop work it; state replies with the run's state, whether it is still going, and
