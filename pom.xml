@@ -87,6 +87,15 @@
              documents and the match table's block kind, staged into the runtime plugins/ layer
              beside the stamped document plugin it requires. Not a compile dependency. -->
         <komet-text-knowledge-plugin.version>1-SNAPSHOT</komet-text-knowledge-plugin.version>
+        <!-- komet-kourier-plugin (ike-issues#1506): the Kourier card of a journal. It is staged into
+             the runtime plugins/ layer only when the kourier profile is on (see <profiles> below),
+             so the installed Komet does not have it. The profile stages with it the two Kourier
+             libraries the card shows (IKE-Network/ike-kourier) and the JSON library those read a
+             station's answers with, which the boot image lacks. Not a compile dependency. -->
+        <komet-kourier-plugin.version>1-SNAPSHOT</komet-kourier-plugin.version>
+        <ike-kourier.version>1-SNAPSHOT</ike-kourier.version>
+        <kourier-jackson.version>3.1.4</kourier-jackson.version>
+        <kourier-jackson-annotations.version>2.21</kourier-jackson-annotations.version>
         <!-- Default: skip signing. Enable with -Dgpg.sign=true -->
         <gpg.sign.skip>true</gpg.sign.skip>
 
@@ -1396,6 +1405,215 @@
     </build>
 
     <profiles>
+        <!-- Kouriers in Komet (ike-issues#1506): off by default, so an ordinary build and the
+             installed Komet are as they were. With -Pkourier each image's plugins/ folder also gets
+             komet-kourier-plugin, the curator's view and the host interface it is shown through
+             (modules network.ike.kourier.curator.view and network.ike.kourier.plugin), and the
+             JSON library the view requires (tools.jackson.databind, tools.jackson.core,
+             com.fasterxml.jackson.annotation). The view's other two requirements, the shared
+             desktop library and the rich text control, are in the boot image. All six jars carry
+             module descriptors; PluginLayerInImageIT checks the layer.
+
+             The jars are named in executions of this profile's own, not added to the shared
+             artifactItems of pluginManagement: a combine.children="append" there is copied into
+             every execution of the dependency plugin when the configurations are merged, and each
+             of them, ike-parent's unpack executions included, would then take the whole plugin
+             list. combine.self="override" keeps each list here apart from the shared one.
+
+             The IDE's "Komet (Dev)" run stages the same jars with
+                 mvn -pl komet-desktop -Pkourier dependency:copy@stage-dev-kourier-plugins
+             after dependency:copy@stage-dev-plugins. -->
+        <profile>
+            <id>kourier</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-dependency-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>fetch-standard-kourier-plugins</id>
+                                <phase>package[4]</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip.image.standard}</skip>
+                                    <outputDirectory>${project.build.directory}/jreleaser-jlink/assemble/komet-standard/jlink/${jreleaser.platform.work}/kometRuntimeImage-${jreleaser.platform.suffix}/plugins</outputDirectory>
+                                    <artifactItems combine.self="override">
+                                        <artifactItem>
+                                            <groupId>network.ike.komet</groupId>
+                                            <artifactId>komet-kourier-plugin</artifactId>
+                                            <version>${komet-kourier-plugin.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-plugin</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-curator</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-databind</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-core</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>com.fasterxml.jackson.core</groupId>
+                                            <artifactId>jackson-annotations</artifactId>
+                                            <version>${kourier-jackson-annotations.version}</version>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>fetch-debug-kourier-plugins</id>
+                                <phase>package[4]</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip.image.debug}</skip>
+                                    <outputDirectory>${project.build.directory}/jreleaser-jlink/assemble/komet-debug/jlink/${jreleaser.platform.work}/kometDebugRuntimeImage-${jreleaser.platform.suffix}/plugins</outputDirectory>
+                                    <artifactItems combine.self="override">
+                                        <artifactItem>
+                                            <groupId>network.ike.komet</groupId>
+                                            <artifactId>komet-kourier-plugin</artifactId>
+                                            <version>${komet-kourier-plugin.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-plugin</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-curator</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-databind</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-core</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>com.fasterxml.jackson.core</groupId>
+                                            <artifactId>jackson-annotations</artifactId>
+                                            <version>${kourier-jackson-annotations.version}</version>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>fetch-profile-kourier-plugins</id>
+                                <phase>package[4]</phase>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip.image.profile}</skip>
+                                    <outputDirectory>${project.build.directory}/jreleaser-jlink/assemble/komet-profile/jlink/${jreleaser.platform.work}/kometProfileRuntimeImage-${jreleaser.platform.suffix}/plugins</outputDirectory>
+                                    <artifactItems combine.self="override">
+                                        <artifactItem>
+                                            <groupId>network.ike.komet</groupId>
+                                            <artifactId>komet-kourier-plugin</artifactId>
+                                            <version>${komet-kourier-plugin.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-plugin</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-curator</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-databind</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-core</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>com.fasterxml.jackson.core</groupId>
+                                            <artifactId>jackson-annotations</artifactId>
+                                            <version>${kourier-jackson-annotations.version}</version>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>stage-dev-kourier-plugins</id>
+                                <goals>
+                                    <goal>copy</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.directory}/plugins</outputDirectory>
+                                    <artifactItems combine.self="override">
+                                        <artifactItem>
+                                            <groupId>network.ike.komet</groupId>
+                                            <artifactId>komet-kourier-plugin</artifactId>
+                                            <version>${komet-kourier-plugin.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-plugin</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>network.ike.kourier</groupId>
+                                            <artifactId>ike-kourier-curator</artifactId>
+                                            <version>${ike-kourier.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-databind</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>tools.jackson.core</groupId>
+                                            <artifactId>jackson-core</artifactId>
+                                            <version>${kourier-jackson.version}</version>
+                                        </artifactItem>
+                                        <artifactItem>
+                                            <groupId>com.fasterxml.jackson.core</groupId>
+                                            <artifactId>jackson-annotations</artifactId>
+                                            <version>${kourier-jackson-annotations.version}</version>
+                                        </artifactItem>
+                                    </artifactItems>
+                                </configuration>
+                            </execution>
+                        </executions>
+                        <!-- Reactor-ordering edge only: the plugin is built before it is staged. -->
+                        <dependencies>
+                            <dependency>
+                                <groupId>network.ike.komet</groupId>
+                                <artifactId>komet-kourier-plugin</artifactId>
+                                <version>${komet-kourier-plugin.version}</version>
+                            </dependency>
+                        </dependencies>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <profile>
             <id>scenic-view</id>
             <activation>

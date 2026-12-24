@@ -53,6 +53,10 @@ public final class PluginLayerProbe {
     static final String STAMPED_DOCUMENT_IN_LAYER = "stamped-document-in-layer";
     static final String LINE_BREAKS_IN_LAYER = "line-breaks-in-layer";
     static final String DOCUMENT_IMPORT_FOUND = "document-import-found";
+    static final String KOURIER_CARD_IN_LAYER = "kourier-card-in-layer";
+
+    /** What {@link #KOURIER_CARD_IN_LAYER} reports for an image the Kourier plugin is not staged into. */
+    static final String KOURIER_NOT_STAGED = "not staged";
 
     /** A service the stamped document plugin provides, whose provider shows the plugin layer. */
     private static final String STORAGE_SERVICE = "dev.ikm.komet.layout.storage.KlStorageProvider";
@@ -63,6 +67,14 @@ public final class PluginLayerProbe {
     private static final String LINE_BREAK_MODULE = "network.ike.docs.linebreak.asciidoctor";
     private static final List<String> ASCIIDOCTORJ_MODULES =
             List.of("org.asciidoctor.asciidoctorj.api", "org.asciidoctor.asciidoctorj.java");
+
+    /** The Kourier plugin, the two Kourier modules its card shows, and the JSON library those require. */
+    private static final String KOURIER_MODULE = "komet.kourier";
+    private static final List<String> KOURIER_VIEW_MODULES = List.of("network.ike.kourier.plugin",
+            "network.ike.kourier.curator.view", "tools.jackson.databind", "tools.jackson.core",
+            "com.fasterxml.jackson.annotation");
+    private static final String CARD_SERVICE = "dev.ikm.komet.layout_engine.host.KlCardProvider";
+    private static final String KOURIER_CARD_PROVIDER = "network.ike.komet.kourier.KourierCard$Factory";
 
     private static ModuleLayer pluginLayer;
 
@@ -76,6 +88,7 @@ public final class PluginLayerProbe {
         report(STAMPED_DOCUMENT_IN_LAYER, PluginLayerProbe::stampedDocumentInLayer);
         report(LINE_BREAKS_IN_LAYER, PluginLayerProbe::lineBreaksInLayer);
         report(DOCUMENT_IMPORT_FOUND, PluginLayerProbe::documentImportFound);
+        report(KOURIER_CARD_IN_LAYER, PluginLayerProbe::kourierCardInLayer);
         // Does not wait for any thread a plugin left running.
         System.exit(0);
     }
@@ -184,6 +197,42 @@ public final class PluginLayerProbe {
                 .orElseThrow(() -> new IllegalStateException("No provider of " + FILE_IMPORT_SERVICE + " is "
                         + DOCUMENT_FILE_IMPORT + ": File › Import Dataset… would not read an IKE Document"));
         return provider.getName() + " in " + provider.getModule().getName();
+    }
+
+    /**
+     * The Kourier card, in an image its plugin is staged into (komet-desktop's kourier profile,
+     * IKE-Network/ike-issues#1506): the plugin, the curator's view it shows and the JSON library
+     * the view requires are modules of the plugin layer, and the provider the journal's add menu
+     * lists the card by is found there. An image built without the profile has none of it, and
+     * the case then reports {@link #KOURIER_NOT_STAGED}.
+     */
+    private static String kourierCardInLayer() throws ClassNotFoundException {
+        if (pluginLayer == null) {
+            throw new IllegalStateException("No plugin layer: see " + STAMPED_DOCUMENT_IN_LAYER);
+        }
+        if (pluginLayer.findModule(KOURIER_MODULE).isEmpty()) {
+            return KOURIER_NOT_STAGED + ": the image has no " + KOURIER_MODULE + " module";
+        }
+        for (String name : KOURIER_VIEW_MODULES) {
+            Module module = pluginLayer.findModule(name)
+                    .orElseThrow(() -> new IllegalStateException(name + " is not in the plugin layer"));
+            if (module.getDescriptor().isAutomatic()) {
+                throw new IllegalStateException(name + " is an automatic module");
+            }
+        }
+        Class<?> service = Class.forName(CARD_SERVICE);
+        // The provider's type, which is not constructed: a card is made only in a journal
+        Class<?> provider = PluggableService.load(service).stream()
+                .map(ServiceLoader.Provider::type)
+                .filter(type -> type.getName().equals(KOURIER_CARD_PROVIDER))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No provider of " + CARD_SERVICE + " is "
+                        + KOURIER_CARD_PROVIDER + ": the journal's add menu would not list the Kourier card"));
+        if (provider.getModule().getLayer() != pluginLayer) {
+            throw new IllegalStateException(KOURIER_CARD_PROVIDER + " is not in the plugin layer: " + provider.getModule());
+        }
+        return provider.getModule().getName() + " and " + KOURIER_VIEW_MODULES.size()
+                + " modules it shows the curator's view with are in the plugin layer";
     }
 
     /** Invokes a method, failing with what the method threw, such as a ServiceConfigurationError. */

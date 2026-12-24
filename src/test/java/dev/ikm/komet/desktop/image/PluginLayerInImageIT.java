@@ -30,6 +30,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +55,7 @@ class PluginLayerInImageIT {
 
     private final Map<String, String> outcomes = new HashMap<>();
     private String output = "";
+    private boolean kourierStaged;
 
     @BeforeAll
     void runTheProbeInTheImage(@TempDir Path scratch) throws Exception {
@@ -65,6 +67,10 @@ class PluginLayerInImageIT {
                 .orElse(null);
         assertNotNull(java, () -> "No jlinked Komet image at " + image
                 + ". The package phase of komet-desktop builds it; this test runs after that phase.");
+
+        try (Stream<Path> jars = Files.list(image.resolve("plugins"))) {
+            kourierStaged = jars.anyMatch(jar -> jar.getFileName().toString().startsWith("komet-kourier-plugin-"));
+        }
 
         Path classPath = probeClassesAlone(scratch.resolve("classes"));
         // Komet copies the plugin jars to a temporary folder before it reads them: this test's own
@@ -117,6 +123,20 @@ class PluginLayerInImageIT {
     @Test
     void theImportDatasetDialogFindsTheImportOfIkeDocuments() {
         assertPassed(PluginLayerProbe.DOCUMENT_IMPORT_FOUND);
+    }
+
+    /**
+     * The Kourier card is staged only by the {@code kourier} profile (IKE-Network/ike-issues#1506).
+     * An image with its plugin jar must list the card; an image without the jar must have none of
+     * the plugin's modules.
+     */
+    @Test
+    void theKourierCardIsListedInAnImageItsPluginIsStagedInto() {
+        assertPassed(PluginLayerProbe.KOURIER_CARD_IN_LAYER);
+        String outcome = outcomes.get(PluginLayerProbe.KOURIER_CARD_IN_LAYER);
+        assertEquals(!kourierStaged, outcome.contains(PluginLayerProbe.KOURIER_NOT_STAGED),
+                () -> "plugins/ " + (kourierStaged ? "has" : "has no") + " komet-kourier-plugin jar, and the probe says: "
+                        + outcome);
     }
 
     private void assertPassed(String probeCase) {
