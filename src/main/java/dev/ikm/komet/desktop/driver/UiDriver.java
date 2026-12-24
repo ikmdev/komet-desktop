@@ -805,6 +805,27 @@ public final class UiDriver {
                     return "dragged on " + target.getClass().getSimpleName();
                 });
             }
+            case "drop-file" -> {
+                // drop-file <w> <selector> <file>: drops a file on the node, as a person drops one out of a folder
+                // window. It is done with the pointer of the screen that Komet draws on when it is started with no
+                // display: a drag that starts near the node's upper left corner carries the file and ends at the
+                // node's centre (that screen keeps a drag in the window it started in). With a display the command
+                // is refused: there the pointer is the person's.
+                String[] a = rest.split("\\s+", 3);
+                if (a.length < 3) {
+                    yield "ERROR drop-file <w> <selector> <file>";
+                }
+                if (!"Monocle".equals(System.getProperty("glass.platform"))) {
+                    yield "ERROR drop-file needs a Komet started with no display";
+                }
+                java.io.File file = new java.io.File(a[2]);
+                if (!file.isFile()) {
+                    yield "ERROR no file " + file;
+                }
+                int w = Integer.parseInt(a[0]);
+                Node n = fx(() -> node(window(w).getScene(), a[1]));
+                yield dropFile(n, file);
+            }
             case "rta-select" -> {
                 // rta-select <w> <selector> <index> <offset> <index> <offset>: a RichTextArea selection by paragraph positions
                 String[] a = rest.split("\\s+", 6);
@@ -978,6 +999,62 @@ public final class UiDriver {
             }
         }
         return true;
+    }
+
+    /**
+     * Drops a file on a node with the pointer of a screen that has no display. The scene starts a
+     * drag that carries the file when the pointer's own drag is detected, so the node hears the drag
+     * and the drop as it hears a file dragged out of a folder window.
+     */
+    private static String dropFile(Node node, java.io.File file) throws Exception {
+        Scene scene = fx(node::getScene);
+        java.util.concurrent.atomic.AtomicBoolean carried = new java.util.concurrent.atomic.AtomicBoolean();
+        javafx.event.EventHandler<javafx.scene.input.MouseEvent> carry = event -> {
+            javafx.scene.input.ClipboardContent content = new javafx.scene.input.ClipboardContent();
+            content.putFiles(List.of(file));
+            scene.startDragAndDrop(javafx.scene.input.TransferMode.COPY).setContent(content);
+            carried.set(true);
+            event.consume();
+        };
+        javafx.scene.robot.Robot pointer = fx(javafx.scene.robot.Robot::new);
+        javafx.geometry.Bounds on = fx(() -> node.localToScreen(node.getBoundsInLocal()));
+        double toX = on.getCenterX();
+        double toY = on.getCenterY();
+        double fromX = toX - Math.max(16, on.getWidth() / 2 - 6);       // far enough for a drag to be detected
+        double fromY = toY - Math.max(0, on.getHeight() / 2 - 6);
+        fx(() -> {
+            scene.addEventFilter(javafx.scene.input.MouseEvent.DRAG_DETECTED, carry);
+            return null;
+        });
+        try {
+            // Each step is queued and not waited for: the step in which the drag starts does not return until the
+            // drop, because the toolkit runs a drag in an event loop of its own.
+            Platform.runLater(() -> {
+                pointer.mouseMove(fromX, fromY);
+                pointer.mousePress(javafx.scene.input.MouseButton.PRIMARY);
+            });
+            Thread.sleep(150);
+            int steps = 12;
+            for (int i = 1; i <= steps; i++) {
+                double x = fromX + (toX - fromX) * i / steps;
+                double y = fromY + (toY - fromY) * i / steps;
+                Platform.runLater(() -> pointer.mouseMove(x, y));
+                Thread.sleep(40);
+            }
+            Platform.runLater(() -> pointer.mouseMove(toX + 1, toY));
+            Thread.sleep(60);
+            Platform.runLater(() -> pointer.mouseMove(toX, toY));
+            Thread.sleep(60);
+        } finally {
+            Platform.runLater(() -> pointer.mouseRelease(javafx.scene.input.MouseButton.PRIMARY));
+            Thread.sleep(300);
+            fx(() -> {
+                scene.removeEventFilter(javafx.scene.input.MouseEvent.DRAG_DETECTED, carry);
+                return null;
+            });
+        }
+        String name = node.getClass().getSimpleName();
+        return carried.get() ? "dropped " + file.getName() + " on " + name : "ERROR no drag started on " + name;
     }
 
     private static void mouse(Node target, javafx.event.EventType<javafx.scene.input.MouseEvent> type,

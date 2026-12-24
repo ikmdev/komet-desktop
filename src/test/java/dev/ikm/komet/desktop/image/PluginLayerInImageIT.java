@@ -114,6 +114,11 @@ class PluginLayerInImageIT {
         assertPassed(PluginLayerProbe.LINE_BREAKS_IN_LAYER);
     }
 
+    @Test
+    void theImportDatasetDialogFindsTheImportOfIkeDocuments() {
+        assertPassed(PluginLayerProbe.DOCUMENT_IMPORT_FOUND);
+    }
+
     private void assertPassed(String probeCase) {
         String outcome = outcomes.get(probeCase);
         assertNotNull(outcome, () -> "The probe reported nothing for " + probeCase + ". Its output:\n" + output);

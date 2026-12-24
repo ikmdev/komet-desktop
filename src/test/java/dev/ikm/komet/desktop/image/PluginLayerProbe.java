@@ -52,10 +52,14 @@ public final class PluginLayerProbe {
     static final String PLUGIN_LAYER_DEFINED = "plugin-layer-defined";
     static final String STAMPED_DOCUMENT_IN_LAYER = "stamped-document-in-layer";
     static final String LINE_BREAKS_IN_LAYER = "line-breaks-in-layer";
+    static final String DOCUMENT_IMPORT_FOUND = "document-import-found";
 
     /** A service the stamped document plugin provides, whose provider shows the plugin layer. */
     private static final String STORAGE_SERVICE = "dev.ikm.komet.layout.storage.KlStorageProvider";
     private static final String DOCUMENT_STORAGE = "network.ike.komet.document.DocumentStorage";
+    /** The service the Import Dataset dialog asks for the kinds of file that plugins read, and the plugin's provider of it. */
+    private static final String FILE_IMPORT_SERVICE = "dev.ikm.komet.layout.storage.KlFileImportProvider";
+    private static final String DOCUMENT_FILE_IMPORT = "network.ike.komet.document.DocumentFileImport";
     private static final String LINE_BREAK_MODULE = "network.ike.docs.linebreak.asciidoctor";
     private static final List<String> ASCIIDOCTORJ_MODULES =
             List.of("org.asciidoctor.asciidoctorj.api", "org.asciidoctor.asciidoctorj.java");
@@ -71,6 +75,7 @@ public final class PluginLayerProbe {
         report(PLUGIN_LAYER_DEFINED, () -> pluginLayerDefined(plugins));
         report(STAMPED_DOCUMENT_IN_LAYER, PluginLayerProbe::stampedDocumentInLayer);
         report(LINE_BREAKS_IN_LAYER, PluginLayerProbe::lineBreaksInLayer);
+        report(DOCUMENT_IMPORT_FOUND, PluginLayerProbe::documentImportFound);
         // Does not wait for any thread a plugin left running.
         System.exit(0);
     }
@@ -163,6 +168,22 @@ public final class PluginLayerProbe {
             }
             return passages + " passage put in the form in " + formed.size() + " lines";
         }
+    }
+
+    /**
+     * The Import Dataset dialog finds the stamped document plugin's import of IKE Documents: the
+     * layout module declares that it uses the service, and the plugin, in its layer, provides it.
+     * Without either declaration the dialog would take a library of documents for a data set.
+     */
+    private static String documentImportFound() throws ClassNotFoundException {
+        Class<?> service = Class.forName(FILE_IMPORT_SERVICE);
+        Class<?> provider = PluggableService.load(service).stream()
+                .map(ServiceLoader.Provider::type)
+                .filter(type -> type.getName().equals(DOCUMENT_FILE_IMPORT))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No provider of " + FILE_IMPORT_SERVICE + " is "
+                        + DOCUMENT_FILE_IMPORT + ": File › Import Dataset… would not read an IKE Document"));
+        return provider.getName() + " in " + provider.getModule().getName();
     }
 
     /** Invokes a method, failing with what the method threw, such as a ServiceConfigurationError. */

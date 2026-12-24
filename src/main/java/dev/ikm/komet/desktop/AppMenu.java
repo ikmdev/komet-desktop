@@ -540,6 +540,10 @@ public class AppMenu {
         KometPreferences appPreferences = KometPreferencesImpl.getConfigurationRootPreferences();
         KometPreferences windowPreferences = appPreferences.node(MAIN_KOMET_WINDOW);
         WindowSettings windowSettings = new WindowSettings(windowPreferences);
+        // What an import writes, such as an IKE Document, is written by the person signed in.
+        if (App.userProperty.get() != null) {
+            windowSettings.getView().editCoordinate().authorForChangesProperty().setValue(App.userProperty.get());
+        }
         Stage importStage = new Stage(StageStyle.TRANSPARENT);
         importStage.initOwner(owner);
         //set up ImportViewModel

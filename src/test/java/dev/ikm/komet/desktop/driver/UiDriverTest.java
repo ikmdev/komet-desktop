@@ -25,6 +25,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
@@ -269,6 +270,60 @@ class UiDriverTest {
     }
 
     /** One command to the driver, and its reply without the line that ends it. */
+    @Test
+    void aFileIsDroppedOnANodeAsAPersonDropsOne(@TempDir Path folder) throws Exception {
+        Path file = Files.writeString(folder.resolve("dropped.adoc"), "= A document\n");
+        Label taken = onFx(() -> new Label("nothing dropped"));
+        Stage stage = onFx(() -> {
+            VBox area = new VBox(new Label("Drop a file here"));
+            area.setId("dropArea");
+            area.setMinSize(300, 160);
+            area.setOnDragOver(event -> {
+                if (event.getDragboard().hasFiles()) {
+                    event.acceptTransferModes(TransferMode.COPY);
+                }
+                event.consume();
+            });
+            area.setOnDragDropped(event -> {
+                taken.setText(event.getDragboard().getFiles().getFirst().getName());
+                event.setDropCompleted(true);
+                event.consume();
+            });
+            Stage made = new Stage();
+            made.setTitle("driver drop test window");
+            made.setScene(new Scene(new VBox(area, taken), 320, 220));
+            made.show();
+            return made;
+        });
+        ServerSocket server = UiDriver.listen(freePort());
+        Thread thread = new Thread(() -> UiDriver.serve(server), "ui-driver-test");
+        thread.setDaemon(true);
+        thread.start();
+        try {
+            int port = server.getLocalPort();
+            String windows = send(port, "windows");
+            String row = windows.lines().filter(line -> line.contains("'driver drop test window'")).findFirst()
+                    .orElseThrow(() -> new AssertionError("the window is not listed: " + windows));
+            String index = row.substring(0, row.indexOf(':'));
+
+            Path missing = folder.resolve("missing.adoc");
+            assertEquals("ERROR no file " + missing, send(port, "drop-file " + index + " #dropArea " + missing));
+            assertEquals("nothing dropped", onFx(taken::getText));
+
+            assertEquals("dropped dropped.adoc on VBox", send(port, "drop-file " + index + " #dropArea " + file));
+            onFx(() -> null);
+            assertEquals("dropped.adoc", onFx(taken::getText), "the node was given the file");
+        } finally {
+            server.close();
+            onFx(() -> {
+                stage.close();
+                return null;
+            });
+        }
+        thread.join(TimeUnit.SECONDS.toMillis(10));
+        assertFalse(thread.isAlive(), "closing the socket ends the driver");
+    }
+
     private static String send(int port, String command) throws IOException {
         try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port);
              PrintWriter out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
