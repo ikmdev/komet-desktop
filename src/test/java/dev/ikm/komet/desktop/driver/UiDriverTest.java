@@ -227,6 +227,54 @@ class UiDriverTest {
     }
 
     @Test
+    void keysAreTypedAndPressedWhereTheKeyboardIs() throws Exception {
+        List<String> heard = new ArrayList<>();
+        javafx.scene.control.TextField field = onFx(javafx.scene.control.TextField::new);
+        Stage stage = onFx(() -> {
+            field.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> heard.add(event.getCode()
+                    + (event.isShiftDown() ? " shift" : "") + (event.isAltDown() ? " alt" : "") + (event.isShortcutDown() ? " shortcut" : "")));
+            Stage made = new Stage();
+            made.setTitle("driver key window");
+            made.setScene(new Scene(new VBox(field), 240, 120));
+            made.show();
+            field.requestFocus();
+            return made;
+        });
+        ServerSocket server = UiDriver.listen(freePort());
+        Thread thread = new Thread(() -> UiDriver.serve(server), "ui-driver-test");
+        thread.setDaemon(true);
+        thread.start();
+        try {
+            int port = server.getLocalPort();
+            String windows = send(port, "windows");
+            String row = windows.lines().filter(line -> line.contains("'driver key window'")).findFirst()
+                    .orElseThrow(() -> new AssertionError("the window is not listed: " + windows));
+            String index = row.substring(0, row.indexOf(':'));
+
+            assertEquals("typed 6 characters", send(port, "type " + index + " \"Hello \""));
+            onFx(() -> null);
+            assertEquals("Hello ", onFx(field::getText), "each character is typed where the keyboard is, the space at the end too");
+            assertEquals("typed 5 characters", send(port, "type " + index + " there"));
+            assertEquals("pressed BACK_SPACE", send(port, "key " + index + " BACK_SPACE"));
+            onFx(() -> null);
+            assertEquals("Hello ther", onFx(field::getText), "a key pressed does what the key does there");
+
+            assertEquals("pressed LEFT with shift, alt", send(port, "key " + index + " LEFT shift alt"));
+            assertEquals("pressed Z with shortcut", send(port, "key " + index + " Z shortcut"));
+            onFx(() -> null);
+            assertEquals(List.of("BACK_SPACE", "LEFT shift alt", "Z shortcut"), onFx(() -> List.copyOf(heard)),
+                    "the keys named are held down, the shortcut key being the platform's own");
+            assertTrue(send(port, "key " + index + " Z command").startsWith("ERROR"), "a word that names no modifier key is refused");
+        } finally {
+            server.close();
+            onFx(() -> {
+                stage.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
     void aMenuBarsCommandIsDoneByNameAndAWindowIsListedWithWhereItIs() throws Exception {
         AtomicReference<String> chosen = new AtomicReference<>("");
         Stage stage = onFx(() -> {

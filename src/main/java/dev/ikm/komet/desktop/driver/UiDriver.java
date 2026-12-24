@@ -649,20 +649,53 @@ public final class UiDriver {
                 yield "clicked " + n.getClass().getSimpleName();
             }
             case "key" -> {
-                // key <w> <KeyCode>: a key pressed and released in a window, at its focus owner or else its root
-                String[] a = rest.split("\\s+", 2);
+                // key <w> <KeyCode> [shift] [alt] [shortcut]: a key pressed and released in a window, at its focus owner or
+                // else its root, with the modifier keys named held down; shortcut is the platform's own, Command on a Mac
+                String[] a = rest.strip().split("\\s+");
                 int w = Integer.parseInt(a[0]);
-                javafx.scene.input.KeyCode code = javafx.scene.input.KeyCode.valueOf(a[1].strip());
+                javafx.scene.input.KeyCode code = javafx.scene.input.KeyCode.valueOf(a[1]);
+                List<String> held = new ArrayList<>();
+                for (int i = 2; i < a.length; i++) {
+                    String modifier = a[i].toLowerCase(java.util.Locale.ROOT);
+                    if (!List.of("shift", "alt", "shortcut").contains(modifier)) {
+                        throw new IllegalArgumentException("not a modifier key: " + a[i] + "; shift, alt or shortcut");
+                    }
+                    held.add(modifier);
+                }
+                boolean shift = held.contains("shift");
+                boolean alt = held.contains("alt");
+                boolean shortcut = held.contains("shortcut");
+                // which key the platform's shortcut is: the one a key event with it down reports as the shortcut
+                boolean meta = shortcut && new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, true).isShortcutDown();
                 Platform.runLater(() -> {
                     Scene scene = window(w).getScene();
                     Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
                     for (javafx.event.EventType<javafx.scene.input.KeyEvent> type : List.of(
                             javafx.scene.input.KeyEvent.KEY_PRESSED, javafx.scene.input.KeyEvent.KEY_RELEASED)) {
                         javafx.event.Event.fireEvent(target, new javafx.scene.input.KeyEvent(type, "", "", code,
-                                false, false, false, false));
+                                shift, shortcut && !meta, alt, meta));
                     }
                 });
-                yield "pressed " + code;
+                yield "pressed " + code + (held.isEmpty() ? "" : " with " + String.join(", ", held));
+            }
+            case "type" -> {
+                // type <w> <text>: characters typed in a window, one key each, at its focus owner or else its root.
+                // Text between double quotes is typed without them, which keeps a space at its start or end.
+                String[] a = rest.split("\\s+", 2);
+                int w = Integer.parseInt(a[0]);
+                String given = a.length > 1 ? a[1] : "";
+                String typed = given.length() >= 2 && given.startsWith("\"") && given.endsWith("\"") ? given.substring(1, given.length() - 1) : given;
+                Platform.runLater(() -> {
+                    Scene scene = window(w).getScene();
+                    Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
+                    typed.codePoints().forEach(point -> {
+                        String character = Character.toString(point);
+                        javafx.event.Event.fireEvent(target, new javafx.scene.input.KeyEvent(javafx.scene.input.KeyEvent.KEY_TYPED,
+                                character, character, javafx.scene.input.KeyCode.UNDEFINED, false, false, false, false));
+                    });
+                });
+                yield "typed " + typed.codePointCount(0, typed.length()) + " characters";
             }
             case "nodes" -> {
                 // nodes <w> <selector>: every match, numbered for selector@N, with its screen bounds
@@ -1059,6 +1092,9 @@ public final class UiDriver {
 
     private static void mouse(Node target, javafx.event.EventType<javafx.scene.input.MouseEvent> type,
                               javafx.geometry.Point2D scenePoint, boolean primaryDown) {
+        if (target.getScene() == null) {
+            return;                                               // an earlier event of the gesture redrew the text: the run it began on is gone
+        }
         javafx.geometry.Point2D local = target.sceneToLocal(scenePoint);
         javafx.geometry.Point2D screen = target.localToScreen(local);
         target.fireEvent(new javafx.scene.input.MouseEvent(type, local.getX(), local.getY(), screen.getX(), screen.getY(),
